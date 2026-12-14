@@ -87,7 +87,7 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 </div></nav>
 <main class="wrap">
 <section id="vM">
-<div class="card" id="vacio" hidden style="border:2px solid var(--hot)"><h3>Empezá cargando el portfolio</h3><p class="mut">Elegí los PDF de tus rutas que te pasan en la matinal. Los datos quedan solo en tu celular. Si tenés un respaldo de la otra versión, restauralo abajo.</p><label class="file" for="pdfIn">Cargar PDF del portfolio</label></div>
+<div class="card" id="vacio" hidden style="border:2px solid var(--hot)"><h3>Empezá cargando el portfolio</h3><p class="mut">Elegí los PDF de tus rutas que te pasan en la matinal. Los datos quedan solo en tu celular. Si tenés un respaldo de la otra versión, restauralo abajo.</p><div class="row"><label class="file" for="pdfIn">Cargar PDF del portfolio</label><label class="file" for="bkFile" style="background:#fff;color:var(--ink);border:1px solid var(--line)">Cargar archivo de respaldo</label></div></div>
 <div class="card" id="faltaCard"><h3 id="fTit"></h3><p class="mut" id="fSub"></p><div class="lst" id="fLst"></div></div>
 <div class="card"><h3 id="mTit"></h3><p class="mut">Compradores del mes por marca. En verde, los que se sumaron hoy.</p><div id="mLst"></div></div>
 <div class="card"><h3>Compradores por tipo de cliente</h3><p class="mut">Clientes y compradores del mes según el canal y la condición fiscal que les marcaste.</p><div id="tTipo"></div></div>
@@ -101,7 +101,7 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 <label class="file">Cargar PDF del portfolio<input type="file" id="pdfIn" accept="application/pdf,.pdf" multiple></label>
 <div class="msg" id="pdfMsg"></div><div class="mut" id="pdfEst" style="margin-top:8px"></div></div>
 <div class="card"><h3>Respaldo de tus datos</h3><p class="mut">Tus ventas, notas y siglas se guardan solo en este celular. Copiá el respaldo y guardalo (por ejemplo, mandátelo por WhatsApp) para pasarlo a otro celular o a la app nueva.</p>
-<div class="row"><button class="btn" id="bkCop">Copiar respaldo</button><button id="bkRes">Restaurar un respaldo</button></div>
+<div class="row"><button class="btn" id="bkCop">Copiar respaldo</button><button id="bkRes">Pegar un respaldo</button><label class="file" style="background:#fff;color:var(--ink);border:1px solid var(--line)">Cargar archivo de respaldo<input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json"></label></div>
 <div id="bkBox" hidden style="margin-top:10px"><textarea id="bkTxt" class="nota" placeholder="Pegá acá el respaldo" style="min-height:120px"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="bkOk">Restaurar</button><span class="mut" id="bkMsg"></span></div></div></div>
 </section>
 <section id="vC" hidden>
@@ -383,6 +383,8 @@ $('hAccs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('cop').addEventListener('click',async()=>{const t=cierreTxt(),x=$('copTxt');try{await navigator.clipboard.writeText(t);$('cop').textContent='¡Copiado! Pegalo en WhatsApp';x.hidden=true}catch(err){x.value=t;x.hidden=false;x.select();$('cop').textContent='Copialo desde acá abajo'}setTimeout(()=>$('cop').textContent='Copiar para el supervisor',3000)});
 $('bkCop').addEventListener('click',async()=>{const t='PORTFOLIO-RAN:'+JSON.stringify(S);try{await navigator.clipboard.writeText(t);$('bkCop').textContent='¡Copiado! Guardalo en WhatsApp'}catch(e){$('bkBox').hidden=false;$('bkTxt').value=t;$('bkTxt').select();$('bkCop').textContent='Copialo desde el cuadro'}setTimeout(()=>$('bkCop').textContent='Copiar respaldo',3500)});
 $('bkRes').addEventListener('click',()=>{$('bkBox').hidden=false;$('bkTxt').value='';$('bkTxt').focus()});
+const restaurar=t=>{$('bkTxt').value=t;$('bkOk').click()};
+$('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;restaurar(await f.text());e.target.value='';$('bkBox').hidden=false;$('vM').scrollIntoView()});
 $('bkOk').addEventListener('click',()=>{try{const t=$('bkTxt').value.trim().replace(/^PORTFOLIO-RAN:/,'');const o=JSON.parse(t);if(!o||typeof o!=='object'||!o.port)throw 0;
  S.port=Object.assign({},S.port,o.port);S.notas=Object.assign({},S.notas,o.notas||{});S.tipo=Object.assign({},S.tipo||{},o.tipo||{});
  for(const[k,v]of Object.entries(o.hoy||{}))S.hoy[k]=Object.assign({},S.hoy[k]||{},v);if(!S.port[S.ruta])S.ruta=Object.keys(S.port)[0]||'24';save();$('bkMsg').textContent='Listo, datos restaurados.';render()}catch(e){$('bkMsg').textContent='Ese texto no es un respaldo válido.'}});
