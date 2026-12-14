@@ -98,7 +98,7 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 <div class="card"><h3>Acciones vigentes</h3><p class="mut">Promos o combos que te pasaron.</p>
 <div class="row"><input class="in" id="hAcc" placeholder="Ej.: 2 packs Imperial + 1 Levité"><button id="hAdd">Agregar</button></div><ul id="hAccs" style="margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px"></ul></div>
 <div class="card"><h3>Portfolio de la matinal</h3><p class="mut">Cargá los PDF que te pasan a la mañana (podés elegir las 3 rutas juntas). Reemplaza lo cargado de esa ruta.</p>
-<label class="file">Cargar PDF del portfolio<input type="file" id="pdfIn" accept="application/pdf,.pdf" multiple></label>
+<label class="file">Cargar PDF del portfolio<input type="file" id="pdfIn" multiple></label>
 <div class="msg" id="pdfMsg"></div><div class="mut" id="pdfEst" style="margin-top:8px"></div></div>
 <div class="card"><h3>Respaldo de tus datos</h3><p class="mut">Tus ventas, notas y siglas se guardan solo en este celular. Copiá el respaldo y guardalo (por ejemplo, mandátelo por WhatsApp) para pasarlo a otro celular o a la app nueva.</p>
 <div class="row"><button class="btn" id="bkCop">Copiar respaldo</button><button id="bkRes">Pegar un respaldo</button><label class="file" style="background:#fff;color:var(--ink);border:1px solid var(--line)">Cargar archivo de respaldo<input type="file" id="bkFile"></label></div>
@@ -391,7 +391,8 @@ $('bkOk').addEventListener('click',()=>{try{const t=$('bkTxt').value.trim().repl
 let pdfjs=null;
 $('pdfIn').addEventListener('change',async e=>{const fs=[...e.target.files];if(!fs.length)return;const m=$('pdfMsg');m.textContent='Leyendo…';
  try{if(!pdfjs){pdfjs=await import('./pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.mjs',location.href).href}}catch(err){m.textContent='No pude abrir el lector de PDF. Probá de nuevo con internet.';return}
- const ok=[];for(const f of fs){try{const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const p=await parsePortfolio(doc);
+ const ok=[];for(const f of fs){try{
+  const head=new Uint8Array(await f.slice(0,5).arrayBuffer());if(String.fromCharCode(...head)!=='%PDF-'){const t=await f.text();if(t.trim().startsWith('PORTFOLIO-RAN:')||t.trim().startsWith('{')){$('bkTxt').value=t;$('bkOk').click();ok.push('Respaldo cargado: '+Object.keys(S.port).length+' rutas');continue}throw 0}const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const p=await parsePortfolio(doc);
   if(!p.clients.length)throw new Error('sin clientes');const r=p.clients[0].ruta||f.name;p.clients.forEach(c=>c.name=c.name.toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()));
   S.port[r]={fecha:DDMM,cols:p.cols,clients:p.clients};ok.push(`Ruta ${r}: ${p.clients.length} clientes`)}catch(err){ok.push(`${f.name}: no lo pude leer`)}}
  save();m.textContent=ok.join(' · ');e.target.value='';if(!S.port[S.ruta])S.ruta=R()[0];render()});
