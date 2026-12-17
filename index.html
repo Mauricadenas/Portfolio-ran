@@ -350,7 +350,7 @@ function est(r,c,p){const s=c.v[p.i];const q=num(s);const h=hoyQ(c.code,p.n),pd=
 // unidades por bulto cuando venden sueltas, si no se eligió otra antes
 const TZ={'Villa Del Sur':[['c','600',600,12],['m','1,65 L',1650,6],['n','2,25 L',2250,6],['b','Bidón 6,25',6250,2]],
  Villavicencio:[['c','500',500,12],['a','750',750,12],['m','1,5 L',1500,6],['n','2 L',2000,6],['cg','500 con gas',500,12],['mg','1,5 con gas',1500,6],['b','Bidón',6250,2]],
- 'Levité':[['c','500',500,12],['l','1 L',1000,6],['m','1,5 L',1500,6],['n','2 L',2000,6],['p','2,25 L',2250,6]]};
+ 'Levité':[['c','500',500,6],['l','1 L',1000,6],['m','1,5 L',1500,6],['n','2 L',2000,6],['p','2,25 L',2250,6]]};
 const tz=n=>TZ[/^Levité/.test(n)?'Levité':n]||[];
 const pro=(n,s)=>{const A=PT[n];if(!A)return null;const x=A.find(x=>x[1]===s)||(A.length===1&&!s&&!A[0][4]?A[0]:null);return x&&{n:x[0],ml:x[2],u:x[3]||(x[2]===473||x[2]===710||x[2]<400&&x[2]>200?24:6)}};
 const abre=p=>p.cat!=='Cerveza'&&(PT[p.n]||[]).length>1;
@@ -358,7 +358,7 @@ const mlT=ml=>ml<1000?String(ml):f2(ml/1000)+' L';
 const nomP=(n,s)=>{const x=pro(n,s);if(x)return(x.n?x.n+' ':'')+mlT(x.ml);const z=tz(n).find(z=>z[0]===s);return z?z[1]:s==='g'?'grande':''};
 const cuan=(n,s)=>{const l=nomP(n,s);return/^\d/.test(l)&&!pro(n,s)?'de '+l:l};
 const FS=n=>n==='Full Sport'||padre(n)==='Full Sport';
-const UN=(n,cat,s='')=>{if(FS(n))return 12;const x=pro(n,s);if(x)return x.u;if(cat==='Cerveza')return 24;const z=tz(n).find(z=>z[0]===s);return z?z[3]:(S.uni||(S.uni={}))[n+(s?'|'+s:'')]||6};
+const UN=(n,cat,s='')=>{if(FS(n))return 6;const x=pro(n,s);if(x)return x.u;if(cat==='Cerveza')return 24;const z=tz(n).find(z=>z[0]===s);return z?z[3]:(S.uni||(S.uni={}))[n+(s?'|'+s:'')]||6};
 // ml de cada unidad; 0 si el catálogo no trae la medida
 const mlDe=(n,cat,k)=>{const s=kS(k),x=pro(n,s);if(x)return x.ml;if(cat==='Cerveza')return kU(k)===12?1000:n==='Heineken 0,0'?355:473;
  const z=tz(n).find(z=>z[0]===s);if(z)return n==='Levité Fizz'&&s==='c'?575:z[2];if(s==='g'||tz(n).length)return 1500;return PT[n]?PT[n][0][2]:FS(n)?500:/^(O-61|Santa Silvia)$/.test(n)?750:0};
@@ -414,7 +414,7 @@ const bul=(o,r,c)=>{const P=sinGustos(oP(o,r)),u=o.cat&&UNI[o.cat]!==undefined?n
 const todos=()=>R().flatMap(r=>S.port[r].clients.map(c=>({r,c})));
 // hectolitros de cerveza: lata de 473 cc (bulto de 24) y botella de litro (cajón de 12)
 const HLB=24*.473/100,fh=n=>n<1?(+n.toFixed(3)).toLocaleString('es-AR',{maximumFractionDigits:3}):f2(n);
-const hlDe=(d,code,n,cat)=>{let t=0;for(const[k,x]of Object.entries(pres(d,code,n,cat))){const z=lee(x);if(z)t+=(z.b*(kS(k)==='b'?2:pro(n,kS(k))?.ml===710?24:kU(k))+z.s)*mlDe(n,cat,k)/1e5}return t};
+const hlDe=(d,code,n,cat)=>{let t=0;for(const[k,x]of Object.entries(pres(d,code,n,cat))){const z=lee(x);if(z)t+=(z.b*(kS(k)&&kS(k)!=='g'||FS(n)?UN(n,cat,kS(k)):kU(k))+z.s)*mlDe(n,cat,k)/1e5}return t};
 const hayP=o=>R().some(r=>oP(o,r).length);
 const soloCer=o=>{let n=0;for(const r of R())for(const p of oP(o,r)){if(p.cat!=='Cerveza')return false;n++}return n>0};
 // lo vendido desde el día de la planilla, sin los rechazos
@@ -785,6 +785,10 @@ async function compartidos(){if(!/[?&]compartido/.test(location.search))return;h
 function arregla(){const P=S.prom;if(!P)return;delete P.list;if(!P.fo)P.fo=['Iguana','Isenbeck','Schneider','Amstel Lager','Imperial','Levité','Villa Del Sur','Villavicencio','1888','Absolut','Beefeater','Blenders Pride','Mumm'];for(const k of P.combos||[]){delete k.full;delete k.fin;for(const i of k.it)if(i.n==='Golden')i.p='Imperial'}}
 arregla();if(S.accs){const d=dia();d.acc=[...new Set([...(d.acc||[]),...S.accs])];delete S.accs}save();
 if(!S.m12){for(const k of Object.keys(S.hoy).filter(k=>k<'2026-12-16')){const d=S.hoy[k];for(const[code,v]of Object.entries(d.v||{})){const x=cliDe(code);if(!x)continue;for(const[n,q]of Object.entries(v)){const p=prods(x.r).find(p=>p.n===n);if(!p||p.cat!=='Cerveza'||Number.isInteger(q*4)||((d.x||{})[code]||{})[n])continue;const o=lee(String(q));if(!o||o.s>=24)continue;((d.x=d.x||{})[code]=d.x[code]||{})[n]={24:txt(o)};v[n]=+(o.b+o.s/24).toFixed(5)}}}S.m12=1;save()}
+// Levité 500 y Full Sport vienen de a 6: lo anotado con bulto de 12 pasa a 6, con las mismas sueltas
+if(!S.m6){for(const d of Object.values(S.hoy))for(const[code,X]of Object.entries(d.x||{})){const V=(d.v||{})[code]||{},six=n=>/^Levité/.test(n)?'12c':FS(n)?'12':'',tot=Y=>+Object.entries(Y).reduce((a,[k,t])=>{const z=lee(t)||{b:0,s:0};return a+z.b+(kU(k)?z.s/kU(k):0)},0).toFixed(5),pas=(n,o)=>{const k=six(n),k6=k.replace('12','6'),Y={...X[n]},a=lee(Y[k6])||{b:0,s:0};delete Y[k];Y[k6]=txt(norm({b:o.b+a.b,s:o.s+a.s},6));X[n]=Y;V[n]=tot(Y)},suma={};
+  const N=Object.keys(X).filter(n=>six(n)&&X[n][six(n)]);for(const n of N.filter(padre)){const o=lee(X[n][six(n)])||{b:0,s:0},q=suma[padre(n)]||(suma[padre(n)]={b:0,s:0});q.b+=o.b;q.s+=o.s;pas(n,o)}
+  for(const n of N.filter(n=>!padre(n)))pas(n,suma[n]||lee(X[n][six(n)])||{b:0,s:0})}S.m6=1;save()}
 render();compartidos();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>{$('off').textContent='Lista para usar sin internet'}).catch(()=>{});
 }</script></body></html>

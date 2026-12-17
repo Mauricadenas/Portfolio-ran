@@ -1,4 +1,4 @@
-const V='portfolio-ran-v18';
+const V='portfolio-ran-v19';
 const APP=['./','index.html','manifest.json','logo-portfolio.png','icon-192.png','icon-512.png','apple-touch-icon.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='compartido').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
