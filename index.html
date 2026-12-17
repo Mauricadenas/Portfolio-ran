@@ -93,7 +93,7 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 <div id="pasos">
 <div class="card"><h3><i class="nro">2</i>Focos del día</h3><p class="mut">Buscá el producto, tocalo y poné cuánto vas a vender.</p>
 <div id="hSel"></div><input class="in" id="hBus" type="search" placeholder="Buscar producto" autocomplete="off" style="width:100%;margin-top:10px"><div class="chips" id="hRes" style="margin-top:10px"></div></div>
-<div class="card"><h3><i class="nro">3</i>¿Cuántos bultos vas a vender?</h3><p class="mut">Lo que decís en la matinal.</p><div class="cuatro" id="hCat"></div></div>
+<div class="card"><h3><i class="nro">3</i>¿Cuánto vas a traer hoy?</h3><p class="mut">Lo que decís en la matinal, por categoría.</p><div id="hCat"></div></div>
 <div class="card"><h3><i class="nro">4</i>Acciones de hoy</h3><p class="mut">Escribí lo que te pasen, una por renglón. Mañana se borran solas.</p>
 <div id="hAccs"></div><textarea class="nota" id="hAcc" placeholder="Ej.: Imperial con descuento hoy" style="min-height:64px;margin-top:8px"></textarea><button class="btn ancho" id="hAdd" style="margin-top:8px">Agregar</button><div id="hProm" style="margin-top:14px"></div></div>
 <div class="card"><h3><i class="nro">5</i>Ejecuciones de hoy</h3><p class="mut" id="ejSub"></p><div class="lst" id="ejLst"></div><button class="btn ancho" id="ejPro" style="margin-top:10px">Elegir 4 clientes por mí</button></div>
@@ -120,7 +120,8 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 </section>
 <section id="vT" hidden>
 <div class="card" style="background:var(--band);color:#fff;border-color:var(--band)"><h3>Vendiste hoy</h3><div id="tRes"></div></div>
-<div class="card"><h3>Lo que dijiste y lo que vendiste</h3><div id="tCat"></div></div>
+<div class="card"><h3>Clientes compradores nuevos</h3><p class="mut">Los que hoy compraron la categoría por primera vez en el mes.</p><div id="tCC"></div></div>
+<div class="card"><h3>Volumen: lo que dijiste y lo que vendiste</h3><div id="tCat"></div></div>
 <div class="card"><h3>Focos del día</h3><div id="tFoc"></div></div>
 <div class="card"><h3>Por si te preguntan</h3><div id="tFam"></div></div>
 <div class="card"><h3>Ejecuciones</h3><div id="tEj"></div></div>
@@ -221,6 +222,7 @@ nav.tabs button{font-size:16px;padding:0 3px;min-height:52px}nav.tabs .wrap{gap:
 .pr{font-size:17px;grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.4em}.pr .bar{height:16px;border-radius:8px}
 .fila{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}.fila:first-child{border-top:0}.fila>b{font-size:19px}.fila .in{flex:0 0 84px;width:84px;text-align:center;font-weight:800;padding:0 4px}
 .fila>button{flex:none;white-space:nowrap}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:10px;align-items:center;margin-top:10px}.mat>span{font-size:15px;color:var(--mut);text-align:center}.mat>b{font-size:20px}.mat>b small{display:block;font-weight:400;font-size:15px;color:var(--mut)}.mat .in{width:100%;text-align:center;font:800 26px Montserrat,system-ui,sans-serif;min-height:60px;padding:0 4px}
 .cuatro{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cuatro label{font-weight:700}.cuatro .in{display:block;width:100%;text-align:center;font:800 28px Montserrat,system-ui,sans-serif;min-height:62px;margin-top:4px}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.dos button{font-weight:700;font-size:19px;min-height:60px}
 .vs{border-top:1px solid var(--line);padding:14px 0}.vs:first-child{border-top:0;padding-top:4px}.vs .a{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;font-size:20px}.vs .a b{font:800 30px/1 Montserrat,system-ui,sans-serif}
@@ -461,11 +463,11 @@ function manana(){
  $('mLst').innerHTML=rows.map(([n,v])=>`<div class="pr"><span>${esc(n)}</span><span class="bar"><i style="width:${N?v.m/N*100:0}%"></i><b style="width:${N?v.h/N*100:0}%"></b></span><span class="pc">${v.m+v.h}${v.h?` <small style="color:var(--okt)">+${v.h}</small>`:''}</span></div>`).join('');
  {const sc='Sin clasificar',grp=(k,opts)=>[...opts,sc].map(o=>{const LL=L.filter(({c})=>clas(c.code,k)===o);return LL.length?`<tr><td>${esc(o)}</td><td>${LL.length}</td>${MAIN.map(cat=>{const n=LL.filter(({r,c})=>comprador(r,c,cat)).length;return`<td>${n}</td>`}).join('')}</tr>`:''}).join('');
  $('tTipo').innerHTML=`<div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:start;color:var(--mut)"><th style="text-align:start">Tipo</th><th>Clientes</th>${MAIN.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${grp('canal',CANAL)}<tr><td colspan="6" style="height:8px"></td></tr>${grp('iva',IVA)}</tbody></table></div><p class="mut" style="margin-top:8px">Para clasificar, abrí cada cliente y tocá su lista de precios y su situación fiscal.</p>`}
- const d=dia(),fm=d.fm||(d.fm={}),cm=d.cm||(d.cm={});
+ const d=dia(),fm=d.fm||(d.fm={}),cm=d.cm||(d.cm={}),cc=d.cc||(d.cc={});
  if(!$('hSel').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')$('hSel').innerHTML=d.focos.length?d.focos.map(n=>{const f=fm[n]||{n:'',u:'cli'};return`<div class="vs" data-n="${esc(n)}"><div class="fila" style="border:0;padding:0"><span><b>${esc(n)}</b>${FAM[n]?`<br><span class="mut">${FAM[n].d}</span>`:''}</span><button data-a="q" aria-label="Quitar ${esc(n)}">Quitar</button></div><div class="fila" style="border:0;padding:8px 0 0"><input class="in" type="number" inputmode="decimal" min="0" value="${esc(f.n)}" placeholder="0" aria-label="Cuánto vas a vender de ${esc(n)}"><div class="chips" style="flex:1"><button class="chip" data-a="cli" aria-pressed="${f.u==='cli'}">clientes</button><button class="chip" data-a="bul" aria-pressed="${f.u==='bul'}">bultos</button></div></div></div>`}).join(''):'';
  const q=nq($('hBus').value.trim()),all=[...new Set(Object.keys(FAM).concat(R().flatMap(r=>prods(r).map(p=>p.n))))];
  $('hRes').innerHTML=q?all.filter(n=>!d.focos.includes(n)&&nq(n).includes(q)).slice(0,12).map(n=>`<button class="chip" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')||'<span class="mut">No encontré ese producto.</span>':Object.keys(FAM).filter(n=>!d.focos.includes(n)).map(n=>`<button class="chip" data-n="${n}" style="font-weight:700">+ ${n}</button>`).join('');
- if(!$('hCat').contains(document.activeElement))$('hCat').innerHTML=MAIN.map(c=>`<label>${c}<input class="in" type="number" inputmode="decimal" min="0" data-c="${c}" value="${esc(cm[c]??'')}" placeholder="0"></label>`).join('');
+ if(!$('hCat').contains(document.activeElement)){const i=(k,c,v,t)=>`<input class="in" type="number" inputmode="decimal" min="0" data-k="${k}" data-c="${c}" value="${esc(v??'')}" placeholder="0" aria-label="${t} de ${c}">`;$('hCat').innerHTML='<div class="mat"><span></span><span>Clientes</span><span>Bultos</span></div>'+MAIN.map(c=>`<div class="mat"><b>${c}<small>Faltan ${L.filter(({r,c:x})=>!comprador(r,x,c)).length}</small></b>${i('cc',c,cc[c],'Clientes compradores')}${i('cm',c,cm[c],'Bultos')}</div>`).join('')}
  {const ab=[...$('hProm').querySelectorAll('details[open] summary')].map(x=>x.textContent);$('hProm').innerHTML=promos();for(const s of $('hProm').querySelectorAll('summary'))if(ab.includes(s.textContent))s.parentNode.open=true}
  $('hAccs').innerHTML=(d.acc||[]).map((a,i)=>`<div class="fila"><span>${esc(a)}</span><button data-i="${i}">Quitar</button></div>`).join('');
  {const E=Object.keys(d.ej||{}).filter(cliDe);$('ejSub').textContent=E.length?'Tocá el cliente para marcar lo que hiciste.':'Clientes para ejecutar a la tarde o en la visita.';$('ejLst').innerHTML=E.map(code=>{const{c}=cliDe(code),k=ejN(code);return`<button class="li" data-c="${code}"><span><span class="n">${esc(c.name)}</span><br><span class="c" style="${k===EJ.length?'color:var(--okt);font-weight:700':''}">${k===EJ.length?'✓ Completa':k+' de '+EJ.length+' hechas'}</span></span></button>`}).join('');$('ejPro').hidden=E.length>=4;$('ejPro').textContent=E.length?`Completar hasta 4 clientes`:'Elegir 4 clientes por mí'}
@@ -573,13 +575,15 @@ function tVol(){const d=dia(),cat={},mar={};let tot=0;
    cat[p.cat]=cat[p.cat]||{q:0,c:new Set()};cat[p.cat].q+=q;cat[p.cat].c.add(code);
    mar[n]=mar[n]||{cat:p.cat,q:0,c:{}};mar[n].q+=q;mar[n].c[x.c.name]=(mar[n].c[x.c.name]||0)+q}}
  return{cat,mar,tot,n:Object.keys(d.v||{}).filter(k=>Object.values(d.v[k]).some(q=>q>0)).length}}
-function nuevos(){const L=lista(),o={};for(const cat of MAIN)o[cat]=L.filter(({r,c})=>comprador(r,c,cat)&&!comprador(r,c,cat,false)).map(({c})=>c.name);return o}
+// compradores nuevos del mes conseguidos hoy, en cualquier ruta
+function nuevos(){const L=todos(),o={};for(const cat of MAIN)o[cat]=L.filter(({r,c})=>comprador(r,c,cat)&&!comprador(r,c,cat,false)).map(({c})=>c.name);return o}
 const hlHoy=()=>{const d=dia();let t=0;for(const[code,v]of Object.entries(d.v||{})){const r=rutaDe(code);if(r)for(const n of Object.keys(v))if(prods(r).some(p=>p.n===n&&p.cat==='Cerveza'))t+=hlDe(d,code,n)}return t};
 const focoV=n=>{let cl=0,b=0;if(FAM[n]){for(const c of Object.keys(dia().v||{})){const q=famQ(n,DK,c);if(q>0){cl++;b+=q}}return{cli:cl,bul:b}}for(const v of Object.values(dia().v||{}))if(v[n]>0){cl++;b+=v[n]}return{cli:cl,bul:b}};
-const vs=(n,va,di,u)=>`<div class="vs"><div class="a"><span>${esc(n)}</span><b style="color:${di&&va>=di?'var(--okt)':'var(--ink)'}">${f2(va)}</b></div>${di?`<span class="barra"><i style="width:${Math.min(100,va/di*100)}%"></i></span><div>Dijiste <b>${f2(di)}</b> ${u}. ${va>=di?'<b style="color:var(--okt)">¡Cumpliste!</b>':`<b style="color:var(--warn)">Faltan ${f2(di-va)}</b>`}</div>`:`<div class="mut" style="margin:4px 0 0">${u}</div>`}</div>`;
+const vs=(n,va,di,u)=>`<div class="vs"><div class="a"><span>${esc(n)}</span><b style="color:${di&&va>=di?'var(--okt)':'var(--ink)'}">${f2(va)}</b></div>${di?`<span class="barra"><i style="width:${Math.min(100,va/di*100)}%"></i></span><div>Dijiste <b>${f2(di)}</b> ${di===1?u.slice(0,-1):u}. ${va>=di?'<b style="color:var(--okt)">¡Cumpliste!</b>':`<b style="color:var(--warn)">Faltan ${f2(di-va)}</b>`}</div>`:`<div class="mut" style="margin:4px 0 0">${u}</div>`}</div>`;
 function tarde(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),cm=d.cm||{},fm=d.fm||{};
  const act=MAIN.filter(c=>nu[c].length).map(c=>`${nu[c].length} de ${c.toLowerCase()}`);
  $('tRes').innerHTML=`<span class="big" style="font-size:54px;color:var(--hot)">${f2(tot)}</span> <span style="font-size:22px">bultos</span><p style="margin:8px 0 0;font-size:19px">${n} ${n===1?'cliente compró':'clientes compraron'}${act.length?`<br>Activaste: ${act.join(', ')}`:''}</p>`;
+ const cc=d.cc||{};$('tCC').innerHTML=MAIN.map(c=>vs(c,nu[c].length,+cc[c]||0,'clientes')+`<div class="mut" style="margin:-6px 0 12px">En total hoy te compraron ${Object.keys(d.v||{}).filter(k=>{const r=rutaDe(k);return r&&prods(r).some(p=>p.cat===c&&d.v[k][p.n]>0)}).length}</div>`).join('');
  const HL=hlHoy();$('tCat').innerHTML=MAIN.map(c=>vs(c,cat[c]?.q||0,+cm[c]||0,'bultos')+(c==='Cerveza'&&HL?`<div style="margin:-6px 0 12px">Son <b>${f2(HL)} hl</b></div>`:'')).join('')+(cat.Sidra?vs('Sidra',cat.Sidra.q,0,'bultos'):'');
  $('tFam').innerHTML=Object.keys(FAM).map(f=>{const x=focoV(f);return`<div class="vs"><div class="a"><span>${f}</span><b>${f2(x.bul)}</b></div><div>bultos, en <b>${x.cli}</b> ${x.cli===1?'cliente':'clientes'}</div><div class="mut" style="margin:2px 0 0">${FAM[f].d}</div></div>`}).join('');
  $('tFoc').innerHTML=d.focos.length?d.focos.map(k=>{const f=fm[k]||{u:'cli'},u=f.u==='bul'?'bultos':'clientes';return vs(k,focoV(k)[f.u],+f.n||0,u)}).join(''):'<p class="mut">No cargaste focos a la mañana.</p>';
@@ -588,13 +592,13 @@ function tarde(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),cm=d.cm||{},fm
  $('tMar').innerHTML=ms.length?ms.map(([k,v])=>`<div class="vs"><div class="a"><span>${esc(k)}</span><b>${f2(v.q)}</b></div><div class="mut" style="margin:4px 0 0">${Object.keys(v.c).map(esc).join(', ')}</div></div>`).join(''):'<p class="mut">Todavía no anotaste ventas hoy.</p>'}
 function cierreTxt(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),L=lista(),N=L.length,cm=d.cm||{},fm=d.fm||{};
  const di=(v,m,u)=>`${f2(v)} ${v===1?u.slice(0,-1):u}${+m?` (dije ${f2(+m)})`:''}`;
- const lines=[`CIERRE ${DDMM} - MAURICIO CADENAS${S.ruta!=='todas'?' - '+rn(S.ruta).toUpperCase():''}`,`Total: ${f2(tot)} bultos`,`Clientes con venta: ${n}`,'','VOLUMEN'];
+ const lines=[`CIERRE ${DDMM} - MAURICIO CADENAS${S.ruta!=='todas'?' - '+rn(S.ruta).toUpperCase():''}`,`Total: ${f2(tot)} bultos`,`Clientes con venta: ${n}`,'','CLIENTES COMPRADORES NUEVOS',...MAIN.map(c=>`- ${c}: ${nu[c].length}${+(d.cc||{})[c]?` (dije ${+d.cc[c]})`:''}`),'','VOLUMEN'];
  for(const c of [...MAIN,'Sidra']){if(!cat[c]&&!MAIN.includes(c))continue;const ms=Object.entries(mar).filter(([k,v])=>v.cat===c).sort((a,b)=>b[1].q-a[1].q);lines.push(`- ${c}: ${di(cat[c]?.q||0,cm[c],'bultos')}${c==='Cerveza'&&hlHoy()?` = ${f2(hlHoy())} hl`:''}${ms.length?': '+ms.map(([k,v])=>k+' '+f2(v.q)).join(', '):''}`)}
  {const G=Object.keys(FAM).filter(f=>!d.focos.includes(f)).map(f=>[f,focoV(f)]).filter(([,x])=>x.cli);if(G.length){lines.push('','GRUPOS');for(const[f,x]of G)lines.push(`- ${f}: ${f2(x.bul)} ${x.bul===1?'bulto':'bultos'} en ${x.cli} ${x.cli===1?'cliente':'clientes'}`)}}
  if(d.focos.length){lines.push('','FOCOS');for(const k of d.focos){const f=fm[k]||{u:'cli'};lines.push(`- ${k}: ${di(focoV(k)[f.u],f.n,f.u==='bul'?'bultos':'clientes')}`)}}
  {const E=Object.keys(d.ej||{}).filter(cliDe);if(E.length){lines.push('','EJECUCIONES');for(const c of E){const e=d.ej[c],h=EJ.filter(([k])=>e[k]).map(([,x])=>x.toLowerCase());lines.push(`- ${cliDe(c).c.name}: ${h.length?h.join(', '):'pendiente'}`)}}}
  lines.push('','COMPRADORES DEL MES');
- for(const c of MAIN){const con=L.filter(({r,c:x})=>comprador(r,x,c)).length;lines.push(`- ${c}: ${con}/${N}${nu[c].length?' (+'+nu[c].length+' hoy)':''}`)}
+ for(const c of MAIN){const con=L.filter(({r,c:x})=>comprador(r,x,c)).length;const hy=L.filter(({r,c:x})=>comprador(r,x,c)&&!comprador(r,x,c,false)).length;lines.push(`- ${c}: ${con}/${N}${hy?' (+'+hy+' hoy)':''}`)}
  for(const g of grupos().filter(g=>!OB().some(ATL)||/atlanta/i.test(g))){lines.push('',g.toUpperCase());for(const o of OB().filter(o=>(o.g||'Mensuales')===g)){const a=avance(o);lines.push(`- ${o.n}: ${o.t==='man'?a.pc+'%':f2(a.v)+' de '+f2(a.meta)+(o.t==='cob'?' clientes':' hl')+' ('+a.pc+'%)'}`)}}
  return lines.join('\n')}
 function render(){calc();header();if(tab==='M')manana();else if(tab==='C')clientes();else if(tab==='O')objetivos();else tarde();if(abierto)sheet()}
@@ -682,7 +686,7 @@ $('hBus').addEventListener('input',manana);
 $('hRes').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;dia().focos.push(b.dataset.n);$('hBus').value='';save();manana()});
 $('hSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=b.closest('[data-n]').dataset.n,d=dia(),a=b.dataset.a;if(a==='q'){d.focos=d.focos.filter(x=>x!==n);delete d.fm[n]}else d.fm[n]={n:d.fm[n]?.n||'',u:a};save();manana()});
 $('hSel').addEventListener('input',e=>{const n=e.target.closest('[data-n]').dataset.n,d=dia();d.fm[n]={n:e.target.value,u:d.fm[n]?.u||'cli'};save()});
-$('hCat').addEventListener('input',e=>{const d=dia();(d.cm=d.cm||{})[e.target.dataset.c]=e.target.value;save()});
+$('hCat').addEventListener('input',e=>{const d=dia();const k=e.target.dataset.k;(d[k]=d[k]||{})[e.target.dataset.c]=e.target.value;save()});
 $('hAdd').addEventListener('click',()=>{const L=$('hAcc').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return;const d=dia();d.acc=[...new Set([...(d.acc||[]),...L])];$('hAcc').value='';save();manana()});
 $('hAccs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dia().acc.splice(+b.dataset.i,1);save();manana()});
 $('ejPro').addEventListener('click',proponer);
