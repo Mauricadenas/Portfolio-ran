@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Portfolio RAN</title><meta name="description" content="Demostración del modo supervisor de Portfolio RAN."><meta property="og:type" content="website"><meta property="og:site_name" content="Portfolio RAN"><meta property="og:title" content="Portfolio RAN"><meta property="og:description" content="Compradores, focos y volumen de todo el equipo, en un solo lugar."><meta property="og:url" content="https://mauricadenas.github.io/Portfolio-ran/supervisor/"><meta property="og:image" content="https://mauricadenas.github.io/Portfolio-ran/supervisor/vista.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/png" href="../icon-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#fff;color:#053a45;font:18px/1.4 system-ui,sans-serif}
+#p{min-height:100%;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:auto;padding:24px;text-align:center}#p img{width:190px;margin:0 auto 20px}h1{font-size:27px;line-height:1.15;margin:0 0 8px}p{margin:0 0 18px;color:#4c666c}
+input{width:100%;min-height:68px;font:700 28px system-ui;text-align:center;border:3px solid #053a45;border-radius:14px;color:#053a45;text-transform:uppercase}button{width:100%;min-height:62px;margin-top:12px;border:0;border-radius:14px;background:#2ee66b;color:#03321a;font:700 21px system-ui}
+#m{min-height:52px;margin:14px 0 0;color:#c8102e;font-weight:600}iframe{position:fixed;inset:34px 0 0;width:100%;height:calc(100% - 34px);border:0}#t{position:fixed;inset:0 0 auto;height:34px;background:#053a45;color:#fff;font-size:15px;line-height:34px;text-align:center}[hidden]{display:none!important}</style></head><body>
+<main id="p"><img src="logo.png" alt="RAN Portfolio"><h1 id="h">Modo supervisor de Portfolio RAN</h1><p id="s">Escribí el código que te pasó Mauricio Cadenas.</p><form id="f"><input id="c" autocomplete="off" autocapitalize="characters" aria-label="Código"><button>Entrar</button></form><p id="m" role="status"></p></main><div id="t" hidden></div>
+<script>{
+const $=i=>document.getElementById(i),K='sup-ran-acceso',DIA=864e5;let ses=null,reloj,fallas=0;
+const g=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},w=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),en=s=>new TextEncoder().encode(s),norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
+const idDe=async c=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',en('ran-sup|'+c)))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,20);
+const pide=async u=>{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
+// hasta cuándo vale un código: 3 días desde que se usó por primera vez, con fecha tope; si no está en la lista, está cortado
+async function vale(id){const x=(await pide('acceso.json')).codigos.find(x=>x.id===id);if(!x)return 0;const o=g();o.ini=o.ini||{};if(!o.ini[id]){o.ini[id]=Date.now();w(o)}return Math.min(o.ini[id]+x.dias*DIA,+new Date(x.tope))}
+function corta(msg){clearInterval(reloj);ses=null;document.querySelector('iframe')?.remove();$('t').hidden=true;$('p').hidden=false;$('f').hidden=true;try{0}catch(e){}const o=g();delete o.c;w(o);$('h').textContent='La prueba terminó';$('s').textContent='Para seguir viendo el modo supervisor, hablá con Mauricio Cadenas.';$('m').textContent=msg||''}
+function cartel(f){const q=f-Date.now(),d=Math.ceil(q/DIA-.01),h=Math.max(1,Math.ceil(q/36e5));$('t').textContent='Prueba: te '+(q>DIA?(d===1?'queda 1 día':'quedan '+d+' días'):(h===1?'queda 1 hora':'quedan '+h+' horas'))}
+async function revisa(){if(!ses)return;try{const f=await vale(ses);fallas=0;if(!f||f<Date.now())return corta();cartel(f)}catch(e){if(++fallas>5)location.reload()}}
+async function entra(c){const o=$('m');o.textContent='Abriendo…';let id,f;try{id=await idDe(c);f=await vale(id)}catch(e){o.textContent='Necesitás internet para entrar. Probá de nuevo.';return}
+ if(!f){const x=g();if(x.c===c||(x.ini&&x.ini[id])){corta();return}o.textContent='Ese código no es válido. Revisalo.';return}if(f<Date.now()){corta();return}
+ try{const a=await pide('app.json'),k0=await crypto.subtle.importKey('raw',en(c),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(a.s),iterations:150000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(a.iv)},k,ub(a.ct)));const x=g();x.c=c;w(x);ses=id;o.textContent='';$('p').hidden=true;$('t').hidden=false;cartel(f);
+  const i=document.createElement('iframe');i.title='Portfolio RAN, modo supervisor';i.allow='clipboard-write';i.srcdoc=html;document.body.append(i);clearInterval(reloj);reloj=setInterval(revisa,30000)}catch(e){o.textContent='No pude abrir la prueba. Probá de nuevo.'}}
+$('f').addEventListener('submit',e=>{e.preventDefault();const c=norm($('c').value);if(c)entra(c)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisa()});
+if(g().c)entra(g().c);
+}</script></body></html>
