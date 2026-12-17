@@ -2,6 +2,8 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portfolio RAN</title>
+<script>{let ok=false;try{ok=localStorage.getItem('ran-llave')==='1'||/"clients":\[\{/.test(localStorage.getItem('portfolio-mauri-v2')||'');if(ok)localStorage.setItem('ran-llave','1')}catch(e){}if(!ok)document.documentElement.classList.add('cerrado')}</script>
+<style>#llave{display:none}.cerrado body>*:not(#llave){display:none!important}.cerrado #llave{display:flex;flex-direction:column;justify-content:center;min-height:100vh;max-width:420px;margin:auto;padding:24px;text-align:center;font:18px/1.4 system-ui,sans-serif;color:#053a45}#llave img{width:190px;margin:0 auto 20px}#llave input{width:100%;min-height:66px;font:700 26px system-ui;text-align:center;border:3px solid #053a45;border-radius:14px;margin-top:14px;text-transform:uppercase;color:#053a45;background:#fff}#llave button{width:100%;min-height:60px;margin-top:12px;border:0;border-radius:14px;background:#2ee66b;color:#03321a;font:700 20px system-ui}</style>
 <link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#053a45"><meta name="apple-mobile-web-app-title" content="Portfolio RAN"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +29,8 @@ td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}td:f
 .bx.on{background:var(--hot);border-color:#1fc957}.bx.on small{color:var(--hott)}
 .bx.nw{box-shadow:0 0 0 2px #c9fbd9}
 .cjl{font-size:12px;color:var(--mut)}
-</style></head><body>
+</style></head><body><form id="llave"><img src="logo-portfolio.png" alt="RAN Portfolio"><b style="font-size:24px">Portfolio RAN</b><span>Aplicación privada. Ingresá tu código.</span><input id="llC" autocomplete="off" autocapitalize="characters" aria-label="Código"><button>Entrar</button><p id="llM" role="status" style="color:#c8102e;min-height:26px"></p></form>
+<script>document.getElementById('llave').addEventListener('submit',async e=>{e.preventDefault();const c=document.getElementById('llC').value.toUpperCase().replace(/[^A-Z0-9]/g,'');const x=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ran-app|'+c)))].map(b=>b.toString(16).padStart(2,'0')).join('');if(x==='2cc3228a68aaba9ae312ff941129c559af605311977198bfacc6f28ecf787e13'){try{localStorage.setItem('ran-llave','1')}catch(e){}document.documentElement.classList.remove('cerrado')}else document.getElementById('llM').textContent='Ese código no es válido.'})</script>
 <style>
 header{background:#fff;color:var(--ink);padding:14px 0 16px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px}.brand img{height:52px;width:auto}

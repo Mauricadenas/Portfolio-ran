@@ -1,8 +1,10 @@
-const V='portfolio-ran-v13';
+const V='portfolio-ran-v14';
 const APP=['./','index.html','manifest.json','logo-portfolio.png','icon-192.png','icon-512.png','apple-touch-icon.png','pdf.min.mjs','pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='compartido').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
+ // la prueba para terceros va siempre por la red y no toca la copia guardada de la app
+ if(u.pathname.includes('/demo/'))return;
  // PDF compartidos desde WhatsApp u otra app
  if(e.request.method==='POST'&&u.origin===location.origin&&u.pathname.endsWith('/compartir')){e.respondWith((async()=>{
   try{const fs=(await e.request.formData()).getAll('archivos').filter(f=>f&&f.size),ca=await caches.open('compartido');for(const k of await ca.keys())await ca.delete(k);
