@@ -89,7 +89,7 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 <section id="vM">
 <div class="card" id="vacio" hidden style="border:3px solid var(--hot)"><h3>Empezá cargando el portfolio</h3><p class="mut">Elegí los PDF de tus rutas. Los datos quedan solo en tu celular.</p><label class="file ancho" for="pdfIn">Cargar PDF del portfolio</label><label class="file ancho claro" for="bkFile" style="margin-top:10px">Cargar archivo de respaldo</label></div>
 <div class="card" id="p1"><h3><i class="nro">1</i>Portfolio de hoy</h3><p class="mut" id="pdfEst"></p>
-<label class="file ancho">Cargar PDF del portfolio<input type="file" id="pdfIn" multiple></label><div class="msg" id="pdfMsg"></div></div>
+<label class="file ancho">Cargar PDF del portfolio<input type="file" id="pdfIn" multiple accept="application/pdf,.pdf,text/plain,.txt,application/json"></label><div class="msg" id="pdfMsg" role="status"></div><p class="mut" style="margin:10px 0 0"><b>Más rápido:</b> en WhatsApp mantené apretado un PDF, tocá los otros dos, Compartir, y elegí Portfolio.</p></div>
 <div id="pasos">
 <div class="card"><h3><i class="nro">2</i>Focos del día</h3><p class="mut">Buscá el producto, tocalo y poné cuánto vas a vender.</p>
 <div id="hSel"></div><input class="in" id="hBus" type="search" placeholder="Buscar producto" autocomplete="off" style="width:100%;margin-top:10px"><div class="chips" id="hRes" style="margin-top:10px"></div></div>
@@ -706,16 +706,21 @@ $('bkOk').addEventListener('click',()=>{try{const t=$('bkTxt').value.trim().repl
  S.uni=Object.assign({},S.uni||{},o.uni||{});S.est=Object.assign({},S.est||{},o.est||{});
  for(const[k,v]of Object.entries(o.hoy||{}))S.hoy[k]=Object.assign({},S.hoy[k]||{},v);if(!S.port[S.ruta])S.ruta=Object.keys(S.port)[0]||'24';save();$('bkMsg').textContent='Listo, datos cargados.';render()}catch(e){$('bkMsg').textContent='Ese texto no es un respaldo válido.'}});
 let pdfjs=null;
-$('pdfIn').addEventListener('change',async e=>{const fs=[...e.target.files];if(!fs.length)return;const m=$('pdfMsg');m.textContent='Leyendo…';
+$('pdfIn').addEventListener('change',async e=>{const fs=[...e.target.files];await cargar(fs);e.target.value=''});
+async function cargar(fs){if(!fs.length)return;const m=$('pdfMsg');m.textContent='Leyendo…';
  try{if(!pdfjs){pdfjs=await import('./pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.mjs',location.href).href}}catch(err){m.textContent='No pude abrir el lector de PDF. Probá de nuevo con internet.';return}
  const ok=[];for(const f of fs){try{
   const head=new Uint8Array(await f.slice(0,5).arrayBuffer());if(String.fromCharCode(...head)!=='%PDF-'){const t=await f.text();if(t.trim().startsWith('PORTFOLIO-RAN:')||t.trim().startsWith('{')){$('bkTxt').value=t;$('bkOk').click();ok.push($('bkMsg').textContent+(OB().length?' '+OB().length+' metas.':'')+((PR().combos||[]).length?' '+PR().combos.length+' combos.':''));continue}throw 0}const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const p=await parsePortfolio(doc);
   if(!p.clients.length)throw new Error('sin clientes');const r=p.clients[0].ruta||f.name;p.clients.forEach(c=>c.name=c.name.toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()));
   S.port[r]={fecha:DDMM,iso:DK,cols:p.cols,clients:p.clients};ok.push(`${rn(r)}: ${p.clients.length} clientes`)}catch(err){ok.push(`${f.name}: no lo pude leer`)}}
- save();m.textContent=ok.join(' · ');e.target.value='';if(!S.port[S.ruta])S.ruta=R()[0];render()});
+ save();m.textContent=ok.join(' · ');if(!S.port[S.ruta])S.ruta=R()[0]||'24';render()}
+// archivos que llegan desde Compartir (WhatsApp): los deja el service worker y acá se cargan
+async function compartidos(){if(!/[?&]compartido/.test(location.search))return;history.replaceState(null,'',location.pathname);
+ try{const ca=await caches.open('compartido'),fs=[];for(const k of await ca.keys()){const r=await ca.match(k);fs.push(new File([await r.blob()],decodeURIComponent(r.headers.get('x-nombre')||'archivo')));await ca.delete(k)}
+  $('tM').click();if(fs.length)await cargar(fs);else $('pdfMsg').textContent='No llegó ningún archivo. Probá compartirlo de nuevo.';$('p1').scrollIntoView({block:'center'})}catch(e){$('pdfMsg').textContent='No pude recibir el archivo. Probá de nuevo.'}}
 function arregla(){const P=S.prom;if(!P)return;delete P.list;if(!P.fo)P.fo=['Iguana','Isenbeck','Schneider','Amstel Lager','Imperial','Levité','Villa Del Sur','Villavicencio','1888','Absolut','Beefeater','Blenders Pride','Mumm'];for(const k of P.combos||[]){delete k.full;delete k.fin;for(const i of k.it)if(i.n==='Golden')i.p='Imperial'}}
 arregla();if(S.accs){const d=dia();d.acc=[...new Set([...(d.acc||[]),...S.accs])];delete S.accs}save();
 if(!S.m12){for(const k of Object.keys(S.hoy).filter(k=>k<'2026-12-16')){const d=S.hoy[k];for(const[code,v]of Object.entries(d.v||{})){const x=cliDe(code);if(!x)continue;for(const[n,q]of Object.entries(v)){const p=prods(x.r).find(p=>p.n===n);if(!p||p.cat!=='Cerveza'||Number.isInteger(q*4)||((d.x||{})[code]||{})[n])continue;const o=lee(String(q));if(!o||o.s>=24)continue;((d.x=d.x||{})[code]=d.x[code]||{})[n]={24:txt(o)};v[n]=+(o.b+o.s/24).toFixed(5)}}}S.m12=1;save()}
-render();
+render();compartidos();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>{$('off').textContent='Lista para usar sin internet'}).catch(()=>{});
 }</script></body></html>
