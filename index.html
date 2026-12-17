@@ -178,6 +178,7 @@ textarea.nota{width:100%;min-height:90px;border-radius:12px;border:1px solid var
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sNom">
 <div class="top"><div class="wrap"><h2 id="sNom"></h2><button class="btn" id="sX">Listo</button><div class="c" id="sCod"></div><div class="nav2" style="grid-column:1/-1"><button id="sAnt">◀ Anterior</button><button id="sSig">Siguiente ▶</button></div></div></div>
 <div class="wrap" style="padding-bottom:40px">
+<div class="card" id="sTipo" style="margin-bottom:0"></div>
 <div class="res" id="sRes"></div>
 <div id="sHoy"></div>
 <div id="sAcc"></div>
@@ -188,7 +189,6 @@ textarea.nota{width:100%;min-height:90px;border-radius:12px;border:1px solid var
 <div class="card"><h3>Notas</h3><textarea class="nota" id="sNota" placeholder="Ej.: hablar con el hijo, ir después de las 10…"></textarea></div>
 <details class="card" id="sObjD"><summary>Objetivos con este cliente</summary><div id="sObj"></div></details>
 <details class="card"><summary>Resumen del mes</summary><div class="reng" id="sReng"></div></details>
-<details class="card" style="margin-bottom:40px"><summary>Lista de precios y situación fiscal</summary><div id="sTipo"></div></details>
 </div></div>
 <style>
 /* letras grandes y pocas cosas a la vez */
@@ -235,6 +235,7 @@ nav.tabs button{font-size:16px;padding:0 3px;min-height:52px}nav.tabs .wrap{gap:
 .qx{display:inline-flex;align-items:stretch;border-radius:12px;background:var(--hot);color:var(--hott);overflow:hidden;min-height:50px}.qx button{border:0;border-radius:0;background:transparent;color:inherit;min-height:50px;width:44px;padding:0;font-size:26px;font-weight:700}.qx label{display:flex;align-items:center;gap:7px;font-weight:700;font-size:17px}.qx input{width:54px;min-height:38px;border:0;border-radius:8px;background:#fff;color:var(--hott);text-align:center;font:800 19px Montserrat,system-ui,sans-serif;padding:0 2px}
 .seg{display:flex;gap:0;margin:0 0 10px;border:2px solid var(--band);border-radius:12px;overflow:hidden;max-width:260px}.seg button{flex:1;border:0;border-radius:0;min-height:44px;font-weight:700;font-size:17px}.seg button[aria-pressed=true]{background:var(--band);color:#fff}
 .seg{max-width:none!important}.seg button{padding:0 4px;font-size:16px!important}.pan{flex:1 1 100%;background:var(--soft);border-radius:14px;padding:12px}.pan .mut{margin:0 0 8px}.p.ab[aria-expanded=true]{outline:2px solid var(--band)}
+.tc{display:flex;align-items:center;justify-content:space-between;gap:10px}.tc b{font-size:19px;line-height:1.2}.tc button{flex:none;min-height:44px;font-size:16px}#sTipo .mut{margin:10px 0 6px}.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tg button{min-height:50px;font-size:17px;padding:4px 6px;line-height:1.15}.tg button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--hott);font-weight:700}
 .mk{border-top:1px solid var(--line);padding:12px 0}.mk>.p{display:inline-flex;align-items:center;gap:6px;min-height:34px;margin-bottom:8px;font-weight:700;font-size:17px}.sec .chips{gap:8px}#sCats .p{font-size:17px}#sCats button.p{min-height:50px}span.p{display:inline-flex;align-items:center;border:1px solid var(--line)}
 .hoyb{background:#eafcf0;border:2px solid var(--hot);border-radius:16px;padding:14px;margin:14px 0}.hoyb button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;margin-top:8px;font-weight:700}
 .ej{width:100%;display:flex;align-items:center;gap:12px;text-align:start;margin-top:8px;min-height:60px}.ej::before{content:"";flex:none;width:30px;height:30px;border-radius:8px;border:2px solid #b9c9c7;display:inline-flex;align-items:center;justify-content:center;font-weight:800}.ej[aria-pressed=true]{background:#eafcf0;border-color:var(--hot);font-weight:700}.ej[aria-pressed=true]::before{content:"✓";background:var(--hot);border-color:var(--hot);color:var(--hott)}
@@ -351,15 +352,16 @@ const TZ={'Villa Del Sur':[['c','600',600,12],['m','1,65 L',1650,6],['n','2,25 L
  Villavicencio:[['c','500',500,12],['a','750',750,12],['m','1,5 L',1500,6],['n','2 L',2000,6],['cg','500 con gas',500,12],['mg','1,5 con gas',1500,6],['b','Bidón',6250,2]],
  'Levité':[['c','500',500,12],['l','1 L',1000,6],['m','1,5 L',1500,6],['n','2 L',2000,6],['p','2,25 L',2250,6]]};
 const tz=n=>TZ[/^Levité/.test(n)?'Levité':n]||[];
-const pro=(n,s)=>{const A=PT[n];if(!A)return null;const x=A.find(x=>x[1]===s)||(A.length===1&&!s&&!A[0][4]?A[0]:null);return x&&{n:x[0],ml:x[2],u:x[3]||(x[2]===473||x[2]<400&&x[2]>200?24:x[2]===710?12:6)}};
+const pro=(n,s)=>{const A=PT[n];if(!A)return null;const x=A.find(x=>x[1]===s)||(A.length===1&&!s&&!A[0][4]?A[0]:null);return x&&{n:x[0],ml:x[2],u:x[3]||(x[2]===473||x[2]===710||x[2]<400&&x[2]>200?24:6)}};
 const abre=p=>p.cat!=='Cerveza'&&(PT[p.n]||[]).length>1;
 const mlT=ml=>ml<1000?String(ml):f2(ml/1000)+' L';
 const nomP=(n,s)=>{const x=pro(n,s);if(x)return(x.n?x.n+' ':'')+mlT(x.ml);const z=tz(n).find(z=>z[0]===s);return z?z[1]:s==='g'?'grande':''};
 const cuan=(n,s)=>{const l=nomP(n,s);return/^\d/.test(l)&&!pro(n,s)?'de '+l:l};
-const UN=(n,cat,s='')=>{const x=pro(n,s);if(x)return x.u;if(cat==='Cerveza')return 24;const z=tz(n).find(z=>z[0]===s);return z?z[3]:(S.uni||(S.uni={}))[n+(s?'|'+s:'')]||6};
+const FS=n=>n==='Full Sport'||padre(n)==='Full Sport';
+const UN=(n,cat,s='')=>{if(FS(n))return 12;const x=pro(n,s);if(x)return x.u;if(cat==='Cerveza')return 24;const z=tz(n).find(z=>z[0]===s);return z?z[3]:(S.uni||(S.uni={}))[n+(s?'|'+s:'')]||6};
 // ml de cada unidad; 0 si el catálogo no trae la medida
 const mlDe=(n,cat,k)=>{const s=kS(k),x=pro(n,s);if(x)return x.ml;if(cat==='Cerveza')return kU(k)===12?1000:n==='Heineken 0,0'?355:473;
- const z=tz(n).find(z=>z[0]===s);if(z)return n==='Levité Fizz'&&s==='c'?575:z[2];if(s==='g'||tz(n).length)return 1500;return PT[n]?PT[n][0][2]:0};
+ const z=tz(n).find(z=>z[0]===s);if(z)return n==='Levité Fizz'&&s==='c'?575:z[2];if(s==='g'||tz(n).length)return 1500;return PT[n]?PT[n][0][2]:FS(n)?500:/^(O-61|Santa Silvia)$/.test(n)?750:0};
 const padre=n=>/^Levité ./.test(n)?'Levité':/^(Dragon Punch|Fresh Blue|Frutas Tropicales|Full Sport Manzana)$/.test(n)?'Full Sport':null;
 const gustos=(r,n)=>prods(r).filter(p=>padre(p.n)===n);
 const sinGustos=P=>P.filter(p=>!padre(p.n)||!P.some(q=>q.n===padre(p.n)));
@@ -412,7 +414,7 @@ const bul=(o,r,c)=>{const P=sinGustos(oP(o,r)),u=o.cat&&UNI[o.cat]!==undefined?n
 const todos=()=>R().flatMap(r=>S.port[r].clients.map(c=>({r,c})));
 // hectolitros de cerveza: lata de 473 cc (bulto de 24) y botella de litro (cajón de 12)
 const HLB=24*.473/100,fh=n=>n<1?(+n.toFixed(3)).toLocaleString('es-AR',{maximumFractionDigits:3}):f2(n);
-const hlDe=(d,code,n,cat)=>{let t=0;for(const[k,x]of Object.entries(pres(d,code,n,cat))){const z=lee(x);if(z)t+=(z.b*(kS(k)==='b'?2:kU(k))+z.s)*mlDe(n,cat,k)/1e5}return t};
+const hlDe=(d,code,n,cat)=>{let t=0;for(const[k,x]of Object.entries(pres(d,code,n,cat))){const z=lee(x);if(z)t+=(z.b*(kS(k)==='b'?2:pro(n,kS(k))?.ml===710?24:kU(k))+z.s)*mlDe(n,cat,k)/1e5}return t};
 const hayP=o=>R().some(r=>oP(o,r).length);
 const soloCer=o=>{let n=0;for(const r of R())for(const p of oP(o,r)){if(p.cat!=='Cerveza')return false;n++}return n>0};
 // lo vendido desde el día de la planilla, sin los rechazos
@@ -486,7 +488,7 @@ function manana(){
  const rows=Object.entries(cnt).filter(([n,v])=>v.m+v.h||!EXTRA.some(e=>e[0]===n)).sort((a,b)=>(b[1].m+b[1].h)-(a[1].m+a[1].h));
  $('mLst').innerHTML=rows.map(([n,v])=>`<div class="pr"><span>${esc(n)}</span><span class="bar"><i style="width:${N?v.m/N*100:0}%"></i><b style="width:${N?v.h/N*100:0}%"></b></span><span class="pc">${v.m+v.h}${v.h?` <small style="color:var(--okt)">+${v.h}</small>`:''}</span></div>`).join('');
  {const sc='Sin clasificar',grp=(k,opts)=>[...opts,sc].map(o=>{const LL=L.filter(({c})=>clas(c.code,k)===o);return LL.length?`<tr><td>${esc(o)}</td><td>${LL.length}</td>${MAIN.map(cat=>{const n=LL.filter(({r,c})=>comprador(r,c,cat)).length;return`<td>${n}</td>`}).join('')}</tr>`:''}).join('');
- $('tTipo').innerHTML=`<div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:start;color:var(--mut)"><th style="text-align:start">Tipo</th><th>Clientes</th>${MAIN.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${grp('canal',CANAL)}<tr><td colspan="6" style="height:8px"></td></tr>${grp('iva',IVA)}</tbody></table></div><p class="mut" style="margin-top:8px">Para clasificar, abrí cada cliente y tocá su lista de precios y su situación fiscal.</p>`}
+ $('tTipo').innerHTML=`<div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:start;color:var(--mut)"><th style="text-align:start">Tipo</th><th>Clientes</th>${MAIN.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${grp('canal',CANAL)}<tr><td colspan="6" style="height:8px"></td></tr>${grp('iva',IVA)}</tbody></table></div><p class="mut" style="margin-top:8px">Para clasificar, abrí el cliente: los botones están arriba de todo.</p>`}
  const d=dia(),fm=d.fm||(d.fm={}),cm=d.cm||(d.cm={}),cc=d.cc||(d.cc={});
  if(!$('hSel').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')$('hSel').innerHTML=d.focos.length?d.focos.map(n=>{const f=fm[n]||{n:'',u:'cli'};return`<div class="vs" data-n="${esc(n)}"><div class="fila" style="border:0;padding:0"><span><b>${esc(n)}</b>${FAM[n]?`<br><span class="mut">${FAM[n].d}</span>`:''}</span><button data-a="q" aria-label="Quitar ${esc(n)}">Quitar</button></div><div class="fila" style="border:0;padding:8px 0 0"><input class="in" type="number" inputmode="decimal" min="0" value="${esc(f.n)}" placeholder="0" aria-label="Cuánto vas a vender de ${esc(n)}"><div class="chips" style="flex:1"><button class="chip" data-a="cli" aria-pressed="${f.u==='cli'}">clientes</button><button class="chip" data-a="bul" aria-pressed="${f.u==='bul'}">bultos</button></div></div></div>`}).join(''):'';
  const q=nq($('hBus').value.trim()),all=[...new Set(Object.keys(FAM).concat(R().flatMap(r=>prods(r).map(p=>p.n))))];
@@ -587,7 +589,8 @@ function sheet(){const x=cliDe(abierto);if(!x)return;const{r,c}=x,P=prods(r),col
  $('sNom').innerHTML=esc(c.name)+cajas(r,c)+sig(c.code).replace(/sg-c"/,'sg-c" style="background:transparent;color:#fff;border-color:#5f8f96"');
  const obj=cols.map((k,i)=>({k,i})).filter(o=>o.k.cat==='OBJ'&&num(c.v[o.i])>0).map(o=>o.k.n.replace('Vino Ccu','Vino').replace('Sidra Ccu','Sidra').replace('Ado','Agua')+' '+f2(num(c.v[o.i])));
  $('sCod').textContent='#'+c.code+' · '+rn(r)+(obj.length?' · Bultos a vender: '+obj.join(', '):'');
- const t=tipo(c.code);$('sTipo').innerHTML=`<div class="tp"><b>Lista de precios</b>${CANAL.map(k=>`<button data-k="canal" data-v="${k}" aria-pressed="${t.canal===k}">${k} (${SIG[k]})</button>`).join('')}</div>${t.canal===CF?'':`<div class="tp"><b>Situación fiscal</b>${IVA.map(k=>`<button data-k="iva" data-v="${k}" aria-pressed="${t.iva===k}">${k} (${SIG[k]})</button>`).join('')}</div>`}`;
+ const t=tipo(c.code),ok=t.canal&&(t.iva||t.canal===CF),op=!ok||modo.tipo,bt=(k,L)=>`<div class="tg">${L.map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${t[k]===v}">${v}</button>`).join('')}</div>`;
+ $('sTipo').innerHTML=`<div class="tc"><b>${ok?esc(t.canal)+(t.iva?' · '+esc(t.iva):''):'¿Qué tipo de cliente es?'}</b>${ok?`<button data-op="1">${op?'Cerrar':'Cambiar'}</button>`:''}</div>${op?`<p class="mut">Lista de precios</p>${bt('canal',CANAL)}${t.canal===CF?'':`<p class="mut">Situación fiscal</p>${bt('iva',IVA)}`}`:''}`;
  const fmt=(p,e)=>esc(p.n)+(e.h>0?' <b>'+f2(e.h)+'</b> hoy':e.m>0?' <b>'+f2(e.m)+'</b>':'');
  $('sReng').innerHTML='<div class="rc"><span></span><span>Ya le vendí este mes</span><span>Le falta (primero lo que compró antes)</span></div>'+[...MAIN,'Sidra'].filter(cat=>P.some(p=>p.cat===cat)).map(cat=>{const pp=P.filter(p=>p.cat===cat).map(p=>({p,e:est(r,c,p)}));
   const ya=pp.filter(x=>x.e.m>0||x.e.h>0),ant=pp.filter(x=>!(x.e.m>0||x.e.h>0)&&x.e.o),nun=pp.filter(x=>x.p.i>=0&&!(x.e.m>0||x.e.h>0)&&!x.e.o);
@@ -617,7 +620,7 @@ function sheet(){const x=cliDe(abierto);if(!x)return;const{r,c}=x,P=prods(r),col
  // marca que se abre para elegir el producto; si se cargó sin elegir, se toca cuál era
  const pan=(p,A,t)=>{const ab=modo.per===p.n,hoy=A.some(a=>canM(d,c.code,p.n,p.cat,a[1]))||(abre(p)&&hoyQ(c.code,p.n)>0),sin=abre(p)?canM(d,c.code,p.n,p.cat,''):'';
   return`<button class="p ab ${hoy?'h':p.cat==='Cerveza'?'':est1(p)}" data-abre="${esc(p.n)}" aria-expanded="${ab}">${esc(t||p.n)}${t?'':fq(p.n)}${hoy&&abre(p)?` <small>${partes(d,c.code,p.n,p.cat).length>1?f2(hoyQ(c.code,p.n)):partes(d,c.code,p.n,p.cat)[0][1]}</small>`:''} ▾</button>`+(ab?`<div class="pan">${sin?`<p class="mut">Cargaste ${sin} sin elegir cuál. Tocá el que era:</p>`:''}<div class="chips">${A.map(a=>{const l=esc(nomP(p.n,a[1]));return sin?`<button class="p" data-p="${esc(p.n)}" data-cual="${a[1]}">${l}</button>`:ctl(p,a[1],l)}).join('')}</div></div>`:'')};
- const uno=p=>{const x=pro(p.n,'');return esc(p.n)+(x?` <small>${mlT(x.ml)}</small>`:'')+fq(p.n)};
+ const uno=p=>{const x=mlDe(p.n,p.cat,'');return esc(p.n)+(x?` <small>${mlT(x)}</small>`:'')+fq(p.n)};
  $('sCats').innerHTML=[...MAIN,'Sidra'].filter(cat=>P.some(p=>p.cat===cat)).map(cat=>{const m=comprador(r,c,cat,false),h=comprador(r,c,cat),A=P.filter(p=>p.cat===cat);let x='';
   if(cat==='Cerveza'){const ml=A.find(p=>p.n==='Mainstream litro'),mc=modo.cer,base=/^\d/.test(mc);
    x=seg('cer',[['24','Lata'],['12','Litro'],['h','710'],['i','Porrón']])+`<div class="chips">${A.filter(p=>p!==ml).map(p=>{const V=(PT[p.n]||[]).filter(a=>a[4]===mc),o=partes(d,c.code,p.n,cat).filter(a=>a[0]!==mc&&!V.some(v=>v[1]===a[0])).map(a=>`+${a[1]} ${esc(a[2]||'lata')}`).join(' ');
@@ -682,7 +685,7 @@ const cerrar=()=>{$('sheet').hidden=true;document.body.style.overflow='';abierto
 $('sX').addEventListener('click',cerrar);
 const mover=d=>{const L=lista(),ix=L.findIndex(x=>x.c.code===abierto);const n=L[ix+d];if(n){abierto=n.c.code;modo={cer:'24',lev:'c'};sheet();$('sheet').scrollTop=0}};
 $('sAnt').addEventListener('click',()=>mover(-1));$('sSig').addEventListener('click',()=>mover(1));
-$('sTipo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=Object.assign({},tipo(abierto)),k=b.dataset.k;t[k]=t[k]===b.dataset.v?undefined:b.dataset.v;if(t.canal===CF)delete t.iva;if(!t.canal&&!t.iva)delete S.tipo[abierto];else S.tipo[abierto]=t;save();sheet()});
+$('sTipo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.op){modo.tipo=!modo.tipo;sheet();return}const t=Object.assign({},tipo(abierto)),k=b.dataset.k;t[k]=t[k]===b.dataset.v?undefined:b.dataset.v;if(t.canal===CF)delete t.iva;if(!t.canal&&!t.iva)delete S.tipo[abierto];else S.tipo[abierto]=t;save();sheet()});
 const ft=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;filT[k]=filT[k]===b.dataset.v?null:b.dataset.v;clientes()};
 $('filCa').addEventListener('click',ft);$('filIv').addEventListener('click',ft);
 const gq=$('gq'),gr=$('gRes');
