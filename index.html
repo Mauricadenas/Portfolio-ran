@@ -361,6 +361,7 @@ const accDe=n=>(dia().acc||[]).filter(a=>(' '+nq(a).replace(/[^a-z0-9]+/g,' ')+'
 function comprador(r,c,cat,conHoy=true){
  if(UNI[cat]!==undefined&&num(c.v[UNI[cat]])>0)return true;
  return prods(r).some(p=>p.cat===cat&&(num(c.v[p.i])>0||pen(c.code,p.n)>0||(conHoy&&hoyQ(c.code,p.n)>0)))}
+const RN={24:'Luju',25:'Mavi',26:'Misa'},rn=r=>RN[r]||'Ruta '+r;
 const lista=()=>S.ruta==='todas'?R().flatMap(r=>S.port[r].clients.map(c=>({r,c}))):(S.port[S.ruta]?S.port[S.ruta].clients.map(c=>({r:S.ruta,c})):[]);
 const CF='Consumidor final',CANAL=['Tradicional','Autoservicio','On-premise','Mayorista',CF],IVA=['Monotributista','Responsable inscripto'];
 // Consumidor final es solo lista de precios; lo marcado antes como situación fiscal se lee como lista
@@ -436,7 +437,7 @@ function formObj(){const f=$('oForm');f.hidden=!fe;$('oNew').hidden=!!fe;if(!fe)
 let filT={canal:null,iva:null};let tab='M',selCat='Cerveza',filC=null,abierto=null,edP=null;
 
 function header(){
- $('rutas').innerHTML=[...R(),'todas'].map(k=>`<button data-r="${k}" aria-pressed="${S.ruta===k}">${k==='todas'?'Todas':'Ruta '+esc(k)}<small>${k==='todas'?R().reduce((a,r)=>a+S.port[r].clients.length,0):S.port[k].clients.length}</small></button>`).join('');
+ $('rutas').innerHTML=[...R(),'todas'].map(k=>`<button data-r="${k}" aria-pressed="${S.ruta===k}">${k==='todas'?'Todas':esc(rn(k))}<small>${k==='todas'?R().reduce((a,r)=>a+S.port[r].clients.length,0):S.port[k].clients.length}</small></button>`).join('');
  const L=lista(),N=L.length;
  $('sub').textContent='Mauricio Cadenas · '+(S.ruta==='todas'?'todas las rutas':'portfolio del '+(S.port[S.ruta]?.fecha||'—'));
  $('cats').innerHTML=MAIN.map(cat=>{const mes=L.filter(({r,c})=>comprador(r,c,cat,false)).length,con=L.filter(({r,c})=>comprador(r,c,cat)).length,nu=con-mes,pc=N?Math.round(con/N*100):0;
@@ -451,7 +452,7 @@ function manana(){
  const ant=({r,c})=>prods(r).filter(p=>p.cat===selCat&&c.v[p.i]!==undefined).length;
  falt.sort((a,b)=>ant(b)-ant(a));
  $('fLst').innerHTML=falt.slice(0,60).map(x=>{const a=prods(x.r).filter(p=>p.cat===selCat&&x.c.v[p.i]!==undefined).map(p=>p.n);
-  return`<button class="li" data-c="${esc(x.c.code)}"><span><span class="n">${esc(x.c.name)}</span>${sig(x.c.code)}${cajas(x.r,x.c)}<br><span class="c">#${esc(x.c.code)} · Ruta ${esc(x.r)}${a.length?' · compró antes: '+esc(a.slice(0,3).join(', ')):''}</span></span></button>`}).join('')+(falt.length>60?`<p class="empty">Y ${falt.length-60} más: buscalos en Clientes.</p>`:'');
+  return`<button class="li" data-c="${esc(x.c.code)}"><span><span class="n">${esc(x.c.name)}</span>${sig(x.c.code)}${cajas(x.r,x.c)}<br><span class="c">#${esc(x.c.code)} · ${esc(rn(x.r))}${a.length?' · compró antes: '+esc(a.slice(0,3).join(', ')):''}</span></span></button>`}).join('')+(falt.length>60?`<p class="empty">Y ${falt.length-60} más: buscalos en Clientes.</p>`:'');
  // marcas
  const N=L.length,cnt={};
  for(const{r,c}of L)for(const p of prods(r).filter(p=>p.cat===selCat)){cnt[p.n]=cnt[p.n]||{m:0,h:0};const e=est(r,c,p);if(e.m>0)cnt[p.n].m++;else if(e.h>0)cnt[p.n].h++}
@@ -469,7 +470,7 @@ function manana(){
  $('hAccs').innerHTML=(d.acc||[]).map((a,i)=>`<div class="fila"><span>${esc(a)}</span><button data-i="${i}">Quitar</button></div>`).join('');
  {const E=Object.keys(d.ej||{}).filter(cliDe);$('ejSub').textContent=E.length?'Tocá el cliente para marcar lo que hiciste.':'Clientes para ejecutar a la tarde o en la visita.';$('ejLst').innerHTML=E.map(code=>{const{c}=cliDe(code),k=ejN(code);return`<button class="li" data-c="${code}"><span><span class="n">${esc(c.name)}</span><br><span class="c" style="${k===EJ.length?'color:var(--okt);font-weight:700':''}">${k===EJ.length?'✓ Completa':k+' de '+EJ.length+' hechas'}</span></span></button>`}).join('');$('ejPro').hidden=E.length>=4;$('ejPro').textContent=E.length?`Completar hasta 4 clientes`:'Elegir 4 clientes por mí'}
  const hoyOk=R().filter(r=>S.port[r].iso===DK).length;
- $('pdfEst').innerHTML=(hoyOk&&hoyOk===R().length?'<b style="color:var(--okt)">✓ Ya está cargado hoy</b><br>':'')+R().map(r=>`Ruta ${esc(r)}: ${S.port[r].clients.length} ${S.port[r].clients.length===1?'cliente':'clientes'}, del ${esc(S.port[r].fecha)}`).join('<br>')}
+ $('pdfEst').innerHTML=(hoyOk&&hoyOk===R().length?'<b style="color:var(--okt)">✓ Ya está cargado hoy</b><br>':'')+R().map(r=>`${esc(rn(r))}: ${S.port[r].clients.length} ${S.port[r].clients.length===1?'cliente':'clientes'}, del ${esc(S.port[r].fecha)}`).join('<br>')}
 // ejecución
 const EJ=[['p','Precios puestos'],['c','Carteles'],['f','Frentes'],['h','Equipo de frío blanco']];
 const ejN=code=>{const e=(dia().ej||{})[code]||{};return EJ.filter(([k])=>e[k]).length};
@@ -493,7 +494,7 @@ function clientes(){
  $('cCnt').textContent=(filC?`Les falta ${filC.toLowerCase()}: `:filO?`Les falta ${OB().find(o=>o.id===filO)?.n||''}: `:'')+L.length+(L.length===1?' cliente':' clientes');
  $('fil').innerHTML=MAIN.map(c=>`<button class="chip" data-f="${c}" aria-pressed="${filC===c}">${c}</button>`).join('');
  $('cLst').innerHTML=L.length?L.map(({r,c})=>{const v=dia().v[c.code];
-  return`<button class="li" data-c="${esc(c.code)}"><span><span class="n">${esc(c.name)}</span>${sig(c.code)}<br><span class="c">#${esc(c.code)} · Ruta ${esc(r)}${v?' · vendido hoy':''}${S.notas[c.code]?' · con notas':''}${(F=>{const A=OB().some(ATL),n=F.filter(o=>!A||ATL(o)).length;return n?`<br><b style="color:var(--warn)">Le ${n===1?'falta':'faltan'} ${n} ${A?'de Atlanta':n===1?'objetivo':'objetivos'}</b>`:''})(faltanObj(r,c))}</span></span>${cajas(r,c)}</button>`}).join(''):'<p class="empty">No hay clientes con ese filtro.</p>'}
+  return`<button class="li" data-c="${esc(c.code)}"><span><span class="n">${esc(c.name)}</span>${sig(c.code)}<br><span class="c">#${esc(c.code)} · ${esc(rn(r))}${v?' · vendido hoy':''}${S.notas[c.code]?' · con notas':''}${(F=>{const A=OB().some(ATL),n=F.filter(o=>!A||ATL(o)).length;return n?`<br><b style="color:var(--warn)">Le ${n===1?'falta':'faltan'} ${n} ${A?'de Atlanta':n===1?'objetivo':'objetivos'}</b>`:''})(faltanObj(r,c))}</span></span>${cajas(r,c)}</button>`}).join(''):'<p class="empty">No hay clientes con ese filtro.</p>'}
 
 const PR=()=>S.prom||{};
 // combo que más marcas de Atlanta le activa a este cliente
@@ -539,7 +540,7 @@ function porVisita(code,cat,r){const A=[];for(const k of Object.keys(S.hoy))if(k
 function sheet(){const x=cliDe(abierto);if(!x)return;const{r,c}=x,P=prods(r),cols=S.port[r].cols;
  $('sNom').innerHTML=esc(c.name)+cajas(r,c)+sig(c.code).replace(/sg-c"/,'sg-c" style="background:transparent;color:#fff;border-color:#5f8f96"');
  const obj=cols.map((k,i)=>({k,i})).filter(o=>o.k.cat==='OBJ'&&num(c.v[o.i])>0).map(o=>o.k.n.replace('Vino Ccu','Vino').replace('Sidra Ccu','Sidra').replace('Ado','Agua')+' '+f2(num(c.v[o.i])));
- $('sCod').textContent='#'+c.code+' · Ruta '+r+(obj.length?' · Bultos a vender: '+obj.join(', '):'');
+ $('sCod').textContent='#'+c.code+' · '+rn(r)+(obj.length?' · Bultos a vender: '+obj.join(', '):'');
  const t=tipo(c.code);$('sTipo').innerHTML=`<div class="tp"><b>Lista de precios</b>${CANAL.map(k=>`<button data-k="canal" data-v="${k}" aria-pressed="${t.canal===k}">${k} (${SIG[k]})</button>`).join('')}</div>${t.canal===CF?'':`<div class="tp"><b>Situación fiscal</b>${IVA.map(k=>`<button data-k="iva" data-v="${k}" aria-pressed="${t.iva===k}">${k} (${SIG[k]})</button>`).join('')}</div>`}`;
  const fmt=(p,e)=>esc(p.n)+(e.h>0?' <b>'+f2(e.h)+'</b> hoy':e.m>0?' <b>'+f2(e.m)+'</b>':'');
  $('sReng').innerHTML='<div class="rc"><span></span><span>Ya le vendí este mes</span><span>Le falta (primero lo que compró antes)</span></div>'+[...MAIN,'Sidra'].filter(cat=>P.some(p=>p.cat===cat)).map(cat=>{const pp=P.filter(p=>p.cat===cat).map(p=>({p,e:est(r,c,p)}));
@@ -587,7 +588,7 @@ function tarde(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),cm=d.cm||{},fm
  $('tMar').innerHTML=ms.length?ms.map(([k,v])=>`<div class="vs"><div class="a"><span>${esc(k)}</span><b>${f2(v.q)}</b></div><div class="mut" style="margin:4px 0 0">${Object.keys(v.c).map(esc).join(', ')}</div></div>`).join(''):'<p class="mut">Todavía no anotaste ventas hoy.</p>'}
 function cierreTxt(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),L=lista(),N=L.length,cm=d.cm||{},fm=d.fm||{};
  const di=(v,m,u)=>`${f2(v)} ${v===1?u.slice(0,-1):u}${+m?` (dije ${f2(+m)})`:''}`;
- const lines=[`CIERRE ${DDMM} - MAURICIO CADENAS${S.ruta!=='todas'?' - RUTA '+S.ruta:''}`,`Total: ${f2(tot)} bultos`,`Clientes con venta: ${n}`,'','VOLUMEN'];
+ const lines=[`CIERRE ${DDMM} - MAURICIO CADENAS${S.ruta!=='todas'?' - '+rn(S.ruta).toUpperCase():''}`,`Total: ${f2(tot)} bultos`,`Clientes con venta: ${n}`,'','VOLUMEN'];
  for(const c of [...MAIN,'Sidra']){if(!cat[c]&&!MAIN.includes(c))continue;const ms=Object.entries(mar).filter(([k,v])=>v.cat===c).sort((a,b)=>b[1].q-a[1].q);lines.push(`- ${c}: ${di(cat[c]?.q||0,cm[c],'bultos')}${c==='Cerveza'&&hlHoy()?` = ${f2(hlHoy())} hl`:''}${ms.length?': '+ms.map(([k,v])=>k+' '+f2(v.q)).join(', '):''}`)}
  {const G=Object.keys(FAM).filter(f=>!d.focos.includes(f)).map(f=>[f,focoV(f)]).filter(([,x])=>x.cli);if(G.length){lines.push('','GRUPOS');for(const[f,x]of G)lines.push(`- ${f}: ${f2(x.bul)} ${x.bul===1?'bulto':'bultos'} en ${x.cli} ${x.cli===1?'cliente':'clientes'}`)}}
  if(d.focos.length){lines.push('','FOCOS');for(const k of d.focos){const f=fm[k]||{u:'cli'};lines.push(`- ${k}: ${di(focoV(k)[f.u],f.n,f.u==='bul'?'bultos':'clientes')}`)}}
@@ -617,7 +618,7 @@ $('filCa').addEventListener('click',ft);$('filIv').addEventListener('click',ft);
 const gq=$('gq'),gr=$('gRes');
 gq.addEventListener('input',()=>{const q=gq.value.trim().toLowerCase();if(!q){gr.hidden=true;return}
  const L=R().flatMap(r=>S.port[r].clients.map(c=>({r,c}))).filter(({c})=>c.code.includes(q)||c.name.toLowerCase().includes(q)).slice(0,8);
- gr.innerHTML=L.length?L.map(({r,c})=>`<button class="li" data-c="${esc(c.code)}"><span><span class="n">${esc(c.name)}</span>${sig(c.code)}<br><span class="c">#${esc(c.code)} · Ruta ${esc(r)}</span></span>${cajas(r,c)}</button>`).join(''):'<p class="empty" style="padding:8px">No encontré ese cliente.</p>';gr.hidden=false});
+ gr.innerHTML=L.length?L.map(({r,c})=>`<button class="li" data-c="${esc(c.code)}"><span><span class="n">${esc(c.name)}</span>${sig(c.code)}<br><span class="c">#${esc(c.code)} · ${esc(rn(r))}</span></span>${cajas(r,c)}</button>`).join(''):'<p class="empty" style="padding:8px">No encontré ese cliente.</p>';gr.hidden=false});
 gr.addEventListener('click',e=>{const b=e.target.closest('.li');if(!b)return;gr.hidden=true;gq.value='';gq.blur();abrir(b.dataset.c)});
 document.addEventListener('click',e=>{if(!e.target.closest('#gRes')&&e.target!==gq)gr.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&abierto){if(edP)cierraQ();else cerrar()}});
 let edU=0,edS='',edX={};
@@ -706,7 +707,7 @@ $('pdfIn').addEventListener('change',async e=>{const fs=[...e.target.files];if(!
  const ok=[];for(const f of fs){try{
   const head=new Uint8Array(await f.slice(0,5).arrayBuffer());if(String.fromCharCode(...head)!=='%PDF-'){const t=await f.text();if(t.trim().startsWith('PORTFOLIO-RAN:')||t.trim().startsWith('{')){$('bkTxt').value=t;$('bkOk').click();ok.push($('bkMsg').textContent+(OB().length?' '+OB().length+' metas.':'')+((PR().combos||[]).length?' '+PR().combos.length+' combos.':''));continue}throw 0}const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const p=await parsePortfolio(doc);
   if(!p.clients.length)throw new Error('sin clientes');const r=p.clients[0].ruta||f.name;p.clients.forEach(c=>c.name=c.name.toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()));
-  S.port[r]={fecha:DDMM,iso:DK,cols:p.cols,clients:p.clients};ok.push(`Ruta ${r}: ${p.clients.length} clientes`)}catch(err){ok.push(`${f.name}: no lo pude leer`)}}
+  S.port[r]={fecha:DDMM,iso:DK,cols:p.cols,clients:p.clients};ok.push(`${rn(r)}: ${p.clients.length} clientes`)}catch(err){ok.push(`${f.name}: no lo pude leer`)}}
  save();m.textContent=ok.join(' · ');e.target.value='';if(!S.port[S.ruta])S.ruta=R()[0];render()});
 function arregla(){const P=S.prom;if(!P)return;delete P.list;if(!P.fo)P.fo=['Iguana','Isenbeck','Schneider','Amstel Lager','Imperial','Levité','Villa Del Sur','Villavicencio','1888','Absolut','Beefeater','Blenders Pride','Mumm'];for(const k of P.combos||[]){delete k.full;delete k.fin;for(const i of k.it)if(i.n==='Golden')i.p='Imperial'}}
 arregla();if(S.accs){const d=dia();d.acc=[...new Set([...(d.acc||[]),...S.accs])];delete S.accs}save();
