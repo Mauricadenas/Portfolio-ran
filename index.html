@@ -367,9 +367,16 @@ const bul=(o,r,c)=>{const P=oP(o,r),u=o.cat&&UNI[o.cat]!==undefined?num(c.v[UNI[
  const pd=P.reduce((a,p)=>a+pen(c.code,p.n),0);
  return{m:pd+(u!=null?u:P.reduce((a,p)=>a+(num(c.v[p.i])||0),0)),h:P.reduce((a,p)=>a+hoyQ(c.code,p.n),0)}};
 const todos=()=>R().flatMap(r=>S.port[r].clients.map(c=>({r,c})));
+// hectolitros de cerveza: lata de 473 cc (bulto de 24) y botella de litro (cajón de 12)
+const LT={24:.473,12:1},HLB=24*.473/100;
+const hlDe=(d,code,n)=>{let t=0;for(const[u,x]of Object.entries(pres(d,code,n,'Cerveza'))){const z=lee(x);if(z&&LT[u])t+=(z.b*u+z.s)*LT[u]/100}return t};
+const soloCer=o=>{let n=0;for(const r of R())for(const p of oP(o,r)){if(p.cat!=='Cerveza')return false;n++}return n>0};
+// lo vendido desde el día de la planilla, sin los rechazos
+function hlDesde(o){const f=o.fa||(S.obj&&S.obj.fa)||'2026-12-17';let t=0;for(const[k,d]of Object.entries(S.hoy)){if(k<f||k.slice(0,7)!==MK)continue;for(const[code,v]of Object.entries(d.v||{})){const r=rutaDe(code);if(!r)continue;for(const n of Object.keys(v))if(oP(o,r).some(p=>p.n===n)&&(S.est||{})[k+'|'+code+'|'+n]!=='no')t+=hlDe(d,code,n)}}return t}
 function avance(o){let a=cAv.get(o.id);if(!a)cAv.set(o.id,a=avance0(o));return a}
 // el volumen y lo que no está en el portfolio salen de la planilla del supervisor (ac)
-function avance0(o){const ac=nAc(o);if(ac!=null&&(o.t==='vol'||(o.t==='cob'&&!R().some(r=>oP(o,r).length)))){const m=+o.meta||0;return{v:ac,h:0,meta:m,of:null,pl:1,pc:m?Math.round(ac/m*100):100,falta:+Math.max(0,m-ac).toFixed(2)}}
+function avance0(o){const ac=nAc(o)??(o.t==='vol'?0:null);if(o.t==='vol'&&soloCer(o)){const m=+o.meta||0,x=hlDesde(o),v=ac+x,fa=Math.max(0,m-v);return{v,h:x,meta:m,of:null,pl:1,pc:m?Math.floor(v/m*100+1e-9):100,falta:fa<.005?0:+fa.toFixed(2),bu:Math.ceil(fa/HLB)}}
+ if(ac!=null&&(o.t==='vol'||(o.t==='cob'&&!R().some(r=>oP(o,r).length)))){const m=+o.meta||0;return{v:ac,h:0,meta:m,of:null,pl:1,pc:m?Math.round(ac/m*100):100,falta:+Math.max(0,m-ac).toFixed(2)}}
  const T=todos(),meta=+o.meta||0;let v=0,h=0;
  if(o.t==='cob'){for(const{r,c}of T){if(suma(o,r,c,false))v++;else if(suma(o,r,c))h++}}
  else if(o.t==='vol'){for(const{r,c}of T){const b=bul(o,r,c);v+=b.m;h+=b.h}}
@@ -384,8 +391,8 @@ function objetivos(){
  $('oAviso').innerHTML=L.length&&S.obj.mes!==MK?`<div class="card" style="border:2px solid var(--warn)"><h3>Revisá tus objetivos</h3><p class="mut">Estos son de ${MESES[+S.obj.mes.slice(5)-1]}. Cambiá las metas de ${MESES[hoyD.getMonth()]} o confirmá que siguen iguales.</p><button class="btn" id="oMes">Siguen iguales</button></div>`:'';
  const dr=diasRest(),ya=a=>a.falta<=0&&(a.meta>0||a.pc>=100);
  const fila=({o,a})=>{const cob=o.t==='cob',k=ya(a),d=dr&&cob?Math.ceil(a.falta/dr):0;
-  return`<div class="ob"><div class="t"><span>${esc(o.n)}</span></div><div class="g ${k?'k':''}">${o.t==='man'?a.pc+'%':k?'¡Cumplido!':`${cob?(a.falta===1?'Te falta':'Te faltan'):'Faltan'} ${f2(a.falta)}${cob?(a.falta===1?' cliente':' clientes'):a.pl?'':' bultos'}`}</div><span class="barra"><i style="width:${Math.min(100,Math.max(0,a.pc))}%"></i></span><div class="m">${o.t==='man'?'Lo que te informa la empresa':`Llevás ${f2(a.v)} de ${f2(a.meta)}${a.h?` (+${f2(a.h)} hoy)`:''}${d&&!k?` · hacé ${d} por día`:''}${a.pl?'<br>Según la planilla':''}${!ATL(o)&&o.t==='vol'&&a.pc>=80&&a.pc<100?'<br>Pasaste el 80%: ya cobrás una parte.':''}`}</div><div class="row">${cob&&!k&&!a.pl?`<button class="btn" data-ver="${o.id}">Ver a quién le falta</button>`:''}<button data-ed="${o.id}">Editar</button></div></div>`};
- const luz=(t,x)=>{if(!x)return'';const{o,a}=x,k=ya(a);return`<div class="luz ${k?'k':''}"><i></i><div><div class="a"><span>${t}</span><b>${k?'¡Listo!':'Faltan '+f2(a.falta)}</b></div><span class="barra"><i style="width:${Math.min(100,Math.max(0,a.pc))}%"></i></span><div class="m">Llevás ${f2(a.v)} de ${f2(a.meta)}${a.h?` (+${f2(a.h)} hoy)`:''}</div></div></div>`};
+  return`<div class="ob"><div class="t"><span>${esc(o.n)}</span></div><div class="g ${k?'k':''}">${o.t==='man'?a.pc+'%':k?'¡Cumplido!':`${cob?(a.falta===1?'Te falta':'Te faltan'):'Faltan'} ${f2(a.falta)}${cob?(a.falta===1?' cliente':' clientes'):o.t==='vol'?' hl':''}`}</div><span class="barra"><i style="width:${Math.min(100,Math.max(0,a.pc))}%"></i></span><div class="m">${o.t==='man'?'Lo que te informa la empresa':`Llevás ${f2(a.v)} de ${f2(a.meta)}${cob?'':' hl'}${a.h?` (+${f2(a.h)} ${cob?'hoy':'tuyos'})`:''}${!k&&a.bu?`<br>Son unos ${f2(a.bu)} bultos de latas`:''}${d&&!k?` · hacé ${d} por día`:''}${a.pl?'<br>Según la planilla':''}${!ATL(o)&&o.t==='vol'&&a.pc>=80&&a.pc<100?'<br>Pasaste el 80%: ya cobrás una parte.':''}`}</div><div class="row">${cob&&!k&&!a.pl?`<button class="btn" data-ver="${o.id}">Ver a quién le falta</button>`:''}<button data-ed="${o.id}">Editar</button></div></div>`};
+ const luz=(t,x)=>{if(!x)return'';const{o,a}=x,k=ya(a);return`<div class="luz ${k?'k':''}"><i></i><div><div class="a"><span>${t}</span><b>${k?'¡Listo!':'Faltan '+f2(a.falta)+(o.t==='vol'?' hl':'')}</b></div><span class="barra"><i style="width:${Math.min(100,Math.max(0,a.pc))}%"></i></span><div class="m">Llevás ${f2(a.v)} de ${f2(a.meta)}${o.t==='vol'?' hl':''}${a.h?` (+${f2(a.h)} ${o.t==='vol'?'tuyos':'hoy'})`:''}${!k&&a.bu?`<br>Son unos ${f2(a.bu)} bultos de latas${dr?', '+f2(Math.ceil(a.bu/dr))+' por día':''}`:''}</div></div></div>`};
  $('oLst').innerHTML=L.length?grupos().sort((a,b)=>/atlanta/i.test(b)-/atlanta/i.test(a)).map(g=>{const A=L.filter(o=>(o.g||'Mensuales')===g).map(o=>({o,a:avance(o)})),ok=A.filter(x=>ya(x.a)).length;
   if(/atlanta/i.test(g)){const M={};for(const x of A)(M[x.o.b||x.o.n]=M[x.o.b||x.o.n]||{})[x.o.t]=x;const pc=m=>Math.min(...Object.values(m).map(x=>x.a.pc));
    return`<div class="card"><h3>${esc(g)}</h3><p style="font-size:21px;margin:0 0 8px"><b>${ok} de ${A.length}</b> en verde · quedan ${dr} días</p><div class="luces">${A.map(x=>`<i class="${ya(x.a)?'k':''}"></i>`).join('')}</div><p class="mut">Tienen que quedar todas en verde para cobrar.</p></div>`+
@@ -399,8 +406,8 @@ function formObj(){const f=$('oForm');f.hidden=!fe;$('oNew').hidden=!!fe;if(!fe)
  f.innerHTML=`<h3>${fe.id?'Editar objetivo':'Objetivo nuevo'}</h3>
  <label class="fld">Nombre<input class="in" data-i="n" value="${esc(fe.n||'')}" placeholder="Como figura en tu planilla"></label>
  <label class="fld">Plan<input class="in" data-i="g" value="${esc(fe.g||'')}" placeholder="Plan Atlanta, Mensuales…"></label>
- <p class="fld">Cómo se mide</p><div class="chips" style="margin-top:6px">${ch('t','cob','Clientes compradores')}${ch('t','vol','Bultos')}${ch('t','man','Solo el %')}</div>
- ${fe.t==='man'?'':`<label class="fld">Meta en ${fe.t==='cob'?'clientes':'bultos'}<input class="in" data-i="meta" type="number" inputmode="decimal" min="0" value="${esc(fe.meta??'')}"></label>
+ <p class="fld">Cómo se mide</p><div class="chips" style="margin-top:6px">${ch('t','cob','Clientes compradores')}${ch('t','vol','Hectolitros')}${ch('t','man','Solo el %')}</div>
+ ${fe.t==='man'?'':`<label class="fld">Meta en ${fe.t==='cob'?'clientes':'hectolitros'}<input class="in" data-i="meta" type="number" inputmode="decimal" min="0" value="${esc(fe.meta??'')}"></label>
  <p class="fld">Qué cuenta</p><div class="chips" style="margin-top:6px">${[...MAIN,'Sidra'].map(c=>ch('cat',c,c)).join('')}${ch('cat','','Elegir productos')}</div>
  ${fe.cat?'':[...MAIN,'Sidra'].map(c=>{const A=all.filter(p=>p.cat===c);return A.length?`<p class="mut" style="margin:12px 0 6px">${c}</p><div class="chips">${A.map(p=>`<button type="button" class="chip" data-pr="${esc(p.n)}" aria-pressed="${(fe.prods||[]).includes(p.n)}">${esc(p.n)}</button>`).join('')}</div>`:''}).join('')}`}
  ${fe.t==='man'?'':`<label class="fld">Lo que llevás según la planilla${fe.t==='cob'?' (opcional)':''}<input class="in" data-i="ac" type="text" inputmode="decimal" value="${esc(fe.ac??'')}"></label>`}
@@ -533,7 +540,7 @@ function sheet(){const x=cliDe(abierto);if(!x)return;const{r,c}=x,P=prods(r),col
  {const O=OB(),F=faltanObj(r,c),si=O.filter(o=>o.t==='cob'&&suma(o,r,c)),V=O.filter(o=>o.t==='vol'); $('sObj').innerHTML=`<h3>${F.length?`Le ${F.length===1?'falta 1 objetivo':'faltan '+F.length+' objetivos'}`:'Cumple tus objetivos de cobertura'}</h3>${F.length?'<p class="mut">Tocá lo que le vendiste y ya te suma.</p>':''}`+
  F.map(o=>{const a=avance(o),P=[...oP(o,r)].sort((x,y)=>(c.v[y.i]!==undefined)-(c.v[x.i]!==undefined));
   return`<div class="ob"><div class="t"><span>${esc(o.n)}</span><span>${a.pc}%</span></div><div class="m">${esc(o.g||'Mensuales')}${a.meta?` · ${a.falta?'te faltan '+f2(a.falta)+' clientes':'meta cumplida'}`:''}</div><div class="chips">${P.slice(0,8).map(p=>`<button class="p ${c.v[p.i]!==undefined?'o':''}" data-p="${esc(p.n)}">${esc(p.n)}</button>`).join('')}</div></div>`}).join('')+
- V.map(o=>{const a=avance(o),b=bul(o,r,c);return`<div class="ob"><div class="t"><span>${esc(o.n)}</span><span>${a.pc}%</span></div><div class="m" style="margin-bottom:0">${esc(o.g||'Mensuales')} · este cliente lleva ${f2(b.m+b.h)} bultos${a.falta?' · te faltan '+f2(a.falta):''}</div></div>`}).join('')+
+ V.map(o=>{const a=avance(o),b=bul(o,r,c);return`<div class="ob"><div class="t"><span>${esc(o.n)}</span><span>${a.pc}%</span></div><div class="m" style="margin-bottom:0">${esc(o.g||'Mensuales')} · este cliente lleva ${f2(b.m+b.h)} bultos${a.falta?' · te faltan '+f2(a.falta)+' hl':''}</div></div>`}).join('')+
  (si.length?`<p class="obok">✓ Ya suma en: ${si.map(o=>esc(o.n)).join(', ')}</p>`:'')}
  const d=dia(),H=Object.entries(d.v[c.code]||{}).filter(([,q])=>q>0);
  $('sHoy').innerHTML=H.length?`<div class="hoyb"><b style="font-size:21px">Hoy le vendiste</b>${H.map(([n])=>`<button class="p" data-p="${esc(n)}"><span>${esc(n)}</span><span>${diceP(d,c.code,n,P.find(p=>p.n===n)?.cat)}</span></button>`).join('')}</div>`:'';
@@ -554,12 +561,13 @@ function tVol(){const d=dia(),cat={},mar={};let tot=0;
    mar[n]=mar[n]||{cat:p.cat,q:0,c:{}};mar[n].q+=q;mar[n].c[x.c.name]=(mar[n].c[x.c.name]||0)+q}}
  return{cat,mar,tot,n:Object.keys(d.v||{}).filter(k=>Object.values(d.v[k]).some(q=>q>0)).length}}
 function nuevos(){const L=lista(),o={};for(const cat of MAIN)o[cat]=L.filter(({r,c})=>comprador(r,c,cat)&&!comprador(r,c,cat,false)).map(({c})=>c.name);return o}
+const hlHoy=()=>{const d=dia();let t=0;for(const[code,v]of Object.entries(d.v||{})){const r=rutaDe(code);if(r)for(const n of Object.keys(v))if(prods(r).some(p=>p.n===n&&p.cat==='Cerveza'))t+=hlDe(d,code,n)}return t};
 const focoV=n=>{let cl=0,b=0;for(const v of Object.values(dia().v||{}))if(v[n]>0){cl++;b+=v[n]}return{cli:cl,bul:b}};
 const vs=(n,va,di,u)=>`<div class="vs"><div class="a"><span>${esc(n)}</span><b style="color:${di&&va>=di?'var(--okt)':'var(--ink)'}">${f2(va)}</b></div>${di?`<span class="barra"><i style="width:${Math.min(100,va/di*100)}%"></i></span><div>Dijiste <b>${f2(di)}</b> ${u}. ${va>=di?'<b style="color:var(--okt)">¡Cumpliste!</b>':`<b style="color:var(--warn)">Faltan ${f2(di-va)}</b>`}</div>`:`<div class="mut" style="margin:4px 0 0">${u}</div>`}</div>`;
 function tarde(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),cm=d.cm||{},fm=d.fm||{};
  const act=MAIN.filter(c=>nu[c].length).map(c=>`${nu[c].length} de ${c.toLowerCase()}`);
  $('tRes').innerHTML=`<span class="big" style="font-size:54px;color:var(--hot)">${f2(tot)}</span> <span style="font-size:22px">bultos</span><p style="margin:8px 0 0;font-size:19px">${n} ${n===1?'cliente compró':'clientes compraron'}${act.length?`<br>Activaste: ${act.join(', ')}`:''}</p>`;
- $('tCat').innerHTML=MAIN.map(c=>vs(c,cat[c]?.q||0,+cm[c]||0,'bultos')).join('')+(cat.Sidra?vs('Sidra',cat.Sidra.q,0,'bultos'):'');
+ const HL=hlHoy();$('tCat').innerHTML=MAIN.map(c=>vs(c,cat[c]?.q||0,+cm[c]||0,'bultos')+(c==='Cerveza'&&HL?`<div style="margin:-6px 0 12px">Son <b>${f2(HL)} hl</b></div>`:'')).join('')+(cat.Sidra?vs('Sidra',cat.Sidra.q,0,'bultos'):'');
  $('tFoc').innerHTML=d.focos.length?d.focos.map(k=>{const f=fm[k]||{u:'cli'},u=f.u==='bul'?'bultos':'clientes';return vs(k,focoV(k)[f.u],+f.n||0,u)}).join(''):'<p class="mut">No cargaste focos a la mañana.</p>';
  {const E=Object.keys(d.ej||{}).filter(cliDe);$('tEj').innerHTML=E.length?'<div class="lst">'+E.map(code=>{const k=ejN(code);return`<button class="li" data-c="${code}"><span><span class="n">${esc(cliDe(code).c.name)}</span><br><span class="c" style="${k===EJ.length?'color:var(--okt);font-weight:700':''}">${k===EJ.length?'✓ Completa':k+' de '+EJ.length+' hechas'}</span></span></button>`}).join('')+'</div>':'<p class="mut">No elegiste clientes para ejecutar.</p>'}
  const ms=Object.entries(mar).sort((a,b)=>b[1].q-a[1].q);
@@ -567,12 +575,12 @@ function tarde(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),cm=d.cm||{},fm
 function cierreTxt(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),L=lista(),N=L.length,cm=d.cm||{},fm=d.fm||{};
  const di=(v,m,u)=>`${f2(v)} ${v===1?u.slice(0,-1):u}${+m?` (dije ${f2(+m)})`:''}`;
  const lines=[`CIERRE ${DDMM} - MAURICIO CADENAS${S.ruta!=='todas'?' - RUTA '+S.ruta:''}`,`Total: ${f2(tot)} bultos`,`Clientes con venta: ${n}`,'','VOLUMEN'];
- for(const c of [...MAIN,'Sidra']){if(!cat[c]&&!MAIN.includes(c))continue;const ms=Object.entries(mar).filter(([k,v])=>v.cat===c).sort((a,b)=>b[1].q-a[1].q);lines.push(`- ${c}: ${di(cat[c]?.q||0,cm[c],'bultos')}${ms.length?': '+ms.map(([k,v])=>k+' '+f2(v.q)).join(', '):''}`)}
+ for(const c of [...MAIN,'Sidra']){if(!cat[c]&&!MAIN.includes(c))continue;const ms=Object.entries(mar).filter(([k,v])=>v.cat===c).sort((a,b)=>b[1].q-a[1].q);lines.push(`- ${c}: ${di(cat[c]?.q||0,cm[c],'bultos')}${c==='Cerveza'&&hlHoy()?` = ${f2(hlHoy())} hl`:''}${ms.length?': '+ms.map(([k,v])=>k+' '+f2(v.q)).join(', '):''}`)}
  if(d.focos.length){lines.push('','FOCOS');for(const k of d.focos){const f=fm[k]||{u:'cli'};lines.push(`- ${k}: ${di(focoV(k)[f.u],f.n,f.u==='bul'?'bultos':'clientes')}`)}}
  {const E=Object.keys(d.ej||{}).filter(cliDe);if(E.length){lines.push('','EJECUCIONES');for(const c of E){const e=d.ej[c],h=EJ.filter(([k])=>e[k]).map(([,x])=>x.toLowerCase());lines.push(`- ${cliDe(c).c.name}: ${h.length?h.join(', '):'pendiente'}`)}}}
  lines.push('','COMPRADORES DEL MES');
  for(const c of MAIN){const con=L.filter(({r,c:x})=>comprador(r,x,c)).length;lines.push(`- ${c}: ${con}/${N}${nu[c].length?' (+'+nu[c].length+' hoy)':''}`)}
- for(const g of grupos().filter(g=>!OB().some(ATL)||/atlanta/i.test(g))){lines.push('',g.toUpperCase());for(const o of OB().filter(o=>(o.g||'Mensuales')===g)){const a=avance(o);lines.push(`- ${o.n}: ${o.t==='man'?a.pc+'%':f2(a.v)+' de '+f2(a.meta)+(o.t==='cob'?' clientes':' de volumen')+' ('+a.pc+'%)'}`)}}
+ for(const g of grupos().filter(g=>!OB().some(ATL)||/atlanta/i.test(g))){lines.push('',g.toUpperCase());for(const o of OB().filter(o=>(o.g||'Mensuales')===g)){const a=avance(o);lines.push(`- ${o.n}: ${o.t==='man'?a.pc+'%':f2(a.v)+' de '+f2(a.meta)+(o.t==='cob'?' clientes':' hl')+' ('+a.pc+'%)'}`)}}
  return lines.join('\n')}
 function render(){calc();header();if(tab==='M')manana();else if(tab==='C')clientes();else if(tab==='O')objetivos();else tarde();if(abierto)sheet()}
 // eventos
@@ -646,7 +654,7 @@ $('oForm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if(D.a==='no'){fe=null;objetivos()}
  else if(D.a==='del'){if(b.dataset.si){S.obj.list=OB().filter(o=>o.id!==fe.id);save();fe=null;objetivos()}else{b.dataset.si=1;b.textContent='Tocá de nuevo para borrar'}}
  else if(D.a==='ok'){const er=!(fe.n||'').trim()?'Poné el nombre.':fe.t!=='man'&&!(+fe.meta>0)?'Poné la meta.':fe.t!=='man'&&!fe.cat&&!fe.prods.length&&nAc(fe)==null?'Elegí al menos un producto o una categoría.':'';if(er){$('oMsg').textContent=er;return}
-  fe.g=(fe.g||'').trim()||'Mensuales';if(!S.obj)S.obj={mes:MK,list:[]};if(fe.id)S.obj.list=S.obj.list.map(o=>o.id===fe.id?fe:o);else{fe.id='o'+Date.now().toString(36);S.obj.list.push(fe)}save();fe=null;objetivos()}});
+  {const v=OB().find(o=>o.id===fe.id);if(fe.t==='vol'&&(!v||String(v.ac)!==String(fe.ac)))fe.fa=DK}fe.g=(fe.g||'').trim()||'Mensuales';if(!S.obj)S.obj={mes:MK,list:[]};if(fe.id)S.obj.list=S.obj.list.map(o=>o.id===fe.id?fe:o);else{fe.id='o'+Date.now().toString(36);S.obj.list.push(fe)}save();fe=null;objetivos()}});
 $('sNota').addEventListener('input',e=>{const v=e.target.value;if(v.trim())S.notas[abierto]=v;else delete S.notas[abierto];save()});
 $('hBus').addEventListener('input',manana);
 $('hRes').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;dia().focos.push(b.dataset.n);$('hBus').value='';save();manana()});
@@ -667,7 +675,7 @@ $('bkCop').addEventListener('click',async()=>{const t='PORTFOLIO-RAN:'+JSON.stri
 $('bkRes').addEventListener('click',()=>{$('bkBox').hidden=false;$('bkTxt').value='';$('bkTxt').focus()});
 const restaurar=t=>{$('bkTxt').value=t;$('bkOk').click()};
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;restaurar(await f.text());e.target.value='';$('bkCard').open=true;$('bkCard').scrollIntoView()});
-$('bkOk').addEventListener('click',()=>{try{const t=$('bkTxt').value.trim().replace(/^PORTFOLIO-RAN:/,'');const o=JSON.parse(t);if(!o||typeof o!=='object'||!(o.port||o.obj||o.prom))throw 0;if(o.prom)S.prom=o.prom;if(o.obj&&Array.isArray(o.obj.list))S.obj=o.obj;
+$('bkOk').addEventListener('click',()=>{try{const t=$('bkTxt').value.trim().replace(/^PORTFOLIO-RAN:/,'');const o=JSON.parse(t);if(!o||typeof o!=='object'||!(o.port||o.obj||o.prom))throw 0;if(o.prom){S.prom=o.prom;arregla()}if(o.obj&&Array.isArray(o.obj.list))S.obj=o.obj;
  S.port=Object.assign({},S.port,o.port||{});S.notas=Object.assign({},S.notas,o.notas||{});S.tipo=Object.assign({},S.tipo||{},o.tipo||{});
  S.uni=Object.assign({},S.uni||{},o.uni||{});S.est=Object.assign({},S.est||{},o.est||{});S.accs=[...new Set([...(S.accs||[]),...(o.accs||[])])];
  for(const[k,v]of Object.entries(o.hoy||{}))S.hoy[k]=Object.assign({},S.hoy[k]||{},v);if(!S.port[S.ruta])S.ruta=Object.keys(S.port)[0]||'24';save();$('bkMsg').textContent='Listo, datos cargados.';render()}catch(e){$('bkMsg').textContent='Ese texto no es un respaldo válido.'}});
@@ -679,6 +687,8 @@ $('pdfIn').addEventListener('change',async e=>{const fs=[...e.target.files];if(!
   if(!p.clients.length)throw new Error('sin clientes');const r=p.clients[0].ruta||f.name;p.clients.forEach(c=>c.name=c.name.toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()));
   S.port[r]={fecha:DDMM,iso:DK,cols:p.cols,clients:p.clients};ok.push(`Ruta ${r}: ${p.clients.length} clientes`)}catch(err){ok.push(`${f.name}: no lo pude leer`)}}
  save();m.textContent=ok.join(' · ');e.target.value='';if(!S.port[S.ruta])S.ruta=R()[0];render()});
+function arregla(){const P=S.prom;if(!P)return;for(const k of P.combos||[])for(const i of k.it)if(i.n==='Golden')i.p='Imperial';for(const a of P.list||[]){if(/^Golden (litro|lata)$/.test(a.n))a.m=['Imperial'];if(a.n==='Litro Value'){a.m=['Iguana'];a.n='Iguana litro'}}}
+arregla();
 if(!S.m12){for(const k of Object.keys(S.hoy).filter(k=>k<'2026-12-16')){const d=S.hoy[k];for(const[code,v]of Object.entries(d.v||{})){const x=cliDe(code);if(!x)continue;for(const[n,q]of Object.entries(v)){const p=prods(x.r).find(p=>p.n===n);if(!p||p.cat!=='Cerveza'||Number.isInteger(q*4)||((d.x||{})[code]||{})[n])continue;const o=lee(String(q));if(!o||o.s>=24)continue;((d.x=d.x||{})[code]=d.x[code]||{})[n]={24:txt(o)};v[n]=+(o.b+o.s/24).toFixed(5)}}}S.m12=1;save()}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>{$('off').textContent='Lista para usar sin internet'}).catch(()=>{});
