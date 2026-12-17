@@ -198,6 +198,7 @@ textarea.nota{width:100%;min-height:90px;border-radius:12px;border:1px solid var
 .luces{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.luces i{width:32px;height:32px;border-radius:50%;background:var(--warn)}.luces i.k{background:var(--hot)}
 .luz{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:10px 0;align-items:start}.luz>i{width:30px;height:30px;border-radius:50%;background:var(--warn);margin-top:2px}.luz.k>i{background:var(--hot)}.luz .a{display:flex;justify-content:space-between;gap:8px;font-size:20px;font-weight:700}.luz .a b{color:var(--warn)}.luz.k .a b{color:var(--okt)}.luz .m{font-size:17px;color:var(--mut)}
 .card.sub{margin:0 0 10px;box-shadow:none;padding:12px 14px}.pre{font:800 30px/1.1 Montserrat,system-ui,sans-serif;margin:0 0 12px}.pre small{display:inline-block;font:400 16px Inter,system-ui,sans-serif;color:var(--mut);text-decoration:line-through}
+.fq{font-size:.72em;margin-inline-start:6px;vertical-align:.12em}
 .acch{background:#fff4d6;color:#5a3d00;border-radius:16px;padding:14px;margin:14px 0}.acch b{font-size:20px}.acch div{margin-top:6px;font-size:19px}
 .rutas{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}.rutas button{padding:4px;font-size:17px;font-weight:600;line-height:1.2}.rutas small{display:block;font-weight:400;font-size:14px}
 body{font-size:18px;overflow-wrap:anywhere}.mut{font-size:16px;line-height:1.35}
@@ -479,7 +480,11 @@ const PR=()=>S.prom||{};
 // combo que más marcas de Atlanta le activa a este cliente
 function comboDe(r,c){const P=prods(r),F=OB().filter(o=>ATL(o)&&o.t==='cob'&&avance(o).falta>0&&oP(o,r).length&&!suma(o,r,c));
  return(PR().combos||[]).map((k,i)=>({k,i,a:k.it.filter(x=>x.p&&F.some(o=>oP(o,r).some(p=>p.n===x.p)))})).filter(x=>x.a.length>=2&&x.k.it.every(i=>!i.p||P.some(p=>p.n===i.p))).sort((a,b)=>b.a.length-a.a.length)[0]}
-function promos(){const C=PR().combos||[];return C.length?`<details class="card sub"><summary>Combos para ofrecer</summary>${C.map((k,i)=>`<div class="fila"><span><b style="font-size:19px">${esc(k.n)}</b><br>${k.it.map(x=>x.q+' '+esc(x.n)).join(' + ')}</span><button data-cx="${i}">Quitar</button></div>`).join('')}</details>`:''}
+// foquito: foco del día, nombrado en una acción de hoy o marcado con acción
+const conF=n=>dia().focos.includes(n)||accDe(n).length>0||(PR().fo||[]).includes(n);
+const fq=n=>conF(n)?'<span class="fq" role="img" aria-label="Foco">💡</span>':'';
+function foquitos(){const A=PR().fo||[],T=new Set(R().flatMap(r=>prods(r).map(p=>p.n))),L=A.filter(n=>T.has(n));return L.length?`<details class="card sub"><summary>Productos con foquito 💡</summary><p class="mut">Tocá uno para sacárselo.</p><div class="chips">${L.map(n=>`<button class="chip" data-fx="${esc(n)}">${esc(n)} ✕</button>`).join('')}</div></details>`:''}
+function promos(){const C=PR().combos||[];return foquitos()+(C.length?`<details class="card sub"><summary>Combos para ofrecer</summary>${C.map((k,i)=>`<div class="fila"><span><b style="font-size:19px">${esc(k.n)}</b><br>${k.it.map(x=>x.q+' '+esc(x.n)).join(' + ')}</span><button data-cx="${i}">Quitar</button></div>`).join('')}</details>`:'')}
 // Orden: Plan Atlanta, después cobertura y volumen para cobrar, después categoría sin activar y foco del día
 function ofrecer(r,c){
  const d=dia(),P=prods(r),O=OB().map(o=>({o,a:avance(o),atl:ATL(o)})).filter(x=>x.o.t!=='man'&&x.a.falta>0);
@@ -530,14 +535,14 @@ function sheet(){const x=cliDe(abierto);if(!x)return;const{r,c}=x,P=prods(r),col
  const d=dia(),H=Object.entries(d.v[c.code]||{}).filter(([,q])=>q>0);
  $('sHoy').innerHTML=H.length?`<div class="hoyb"><b style="font-size:21px">Hoy le vendiste</b>${H.map(([n])=>`<button class="p" data-p="${esc(n)}"><span>${esc(n)}</span><span>${diceP(d,c.code,n,P.find(p=>p.n===n)?.cat)}</span></button>`).join('')}</div>`:'';
  $('sAcc').innerHTML=(d.acc||[]).length?`<div class="acch"><b>Acciones de hoy</b>${d.acc.map(a=>`<div>${esc(a)}</div>`).join('')}</div>`:'';
- const o=ofrecer(r,c);$('sOfr').innerHTML=`<h3 class="tit">Qué le ofrezco</h3>`+(o.cb?`<div class="of uno"><div class="nm"><i>1</i>${esc(o.cb.k.n)}</div><ul><li><b>Le activás ${o.cb.a.length} marcas de Plan Atlanta</b></li><li>${o.cb.k.it.map(x=>x.q+' '+esc(x.n)).join(' + ')}</li></ul><button class="btn ancho" data-combo="${o.cb.i}">Se lo vendí</button></div>`:'')+(o.length?o.map((x,i)=>{i+=o.cb?1:0;const pv=porVisita(c.code,x.p.cat,r);return`<div class="of ${i?'':'uno'}"><div class="nm"><i>${i+1}</i>${esc(x.p.n)}</div><ul>${x.w.slice(0,5).map(w=>w[0]==='!'?`<li class="r">${w.slice(1)}</li>`:`<li>${w}</li>`).join('')}${pv?`<li>Por visita lleva unos ${f2(Math.round(pv*2)/2||.5)} bultos de ${x.p.cat.toLowerCase()}</li>`:''}</ul><button class="btn ancho p" data-p="${esc(x.p.n)}">Se lo vendí</button></div>`}).join(''):o.cb?'':'<p class="hoyb">No le falta nada de lo que buscás hoy. Reponé lo que suele llevar.</p>');
+ const o=ofrecer(r,c);$('sOfr').innerHTML=`<h3 class="tit">Qué le ofrezco</h3>`+(o.cb?`<div class="of uno"><div class="nm"><i>1</i>${esc(o.cb.k.n)}</div><ul><li><b>Le activás ${o.cb.a.length} marcas de Plan Atlanta</b></li><li>${o.cb.k.it.map(x=>x.q+' '+esc(x.n)).join(' + ')}</li></ul><button class="btn ancho" data-combo="${o.cb.i}">Se lo vendí</button></div>`:'')+(o.length?o.map((x,i)=>{i+=o.cb?1:0;const pv=porVisita(c.code,x.p.cat,r);return`<div class="of ${i?'':'uno'}"><div class="nm"><i>${i+1}</i><span>${esc(x.p.n)}${fq(x.p.n)}</span></div><ul>${x.w.slice(0,5).map(w=>w[0]==='!'?`<li class="r">${w.slice(1)}</li>`:`<li>${w}</li>`).join('')}${pv?`<li>Por visita lleva unos ${f2(Math.round(pv*2)/2||.5)} bultos de ${x.p.cat.toLowerCase()}</li>`:''}</ul><button class="btn ancho p" data-p="${esc(x.p.n)}">Se lo vendí</button></div>`}).join(''):o.cb?'':'<p class="hoyb">No le falta nada de lo que buscás hoy. Reponé lo que suele llevar.</p>');
  const SU=P.filter(p=>{const e=est(r,c,p);return(e.m>0||e.o)&&!(e.h>0)}).sort((a,b)=>est(r,c,b).m-est(r,c,a).m).slice(0,6);
- $('sSue').innerHTML=SU.length?`<h3 class="tit">Lo que suele llevar</h3><p class="mut">Tocá si le repusiste.</p><div class="chips">${SU.map(p=>`<button class="p" data-p="${esc(p.n)}">${esc(p.n)}</button>`).join('')}</div>`:'';
+ $('sSue').innerHTML=SU.length?`<h3 class="tit">Lo que suele llevar</h3><p class="mut">Tocá si le repusiste.</p><div class="chips">${SU.map(p=>`<button class="p" data-p="${esc(p.n)}">${esc(p.n)}${fq(p.n)}</button>`).join('')}</div>`:'';
  {const e=(d.ej||{})[c.code];$('sEj').innerHTML=EJ.map(([k,n])=>`<button class="ej" data-k="${k}" aria-pressed="${!!(e&&e[k])}">${n}</button>`).join('')+`<button class="ancho" data-k="lista" style="margin-top:12px">${e?'Sacar de las ejecuciones de hoy':'Dejarla para la tarde'}</button>`}
  $('sObjD').hidden=!OB().length;
  $('sCats').innerHTML=[...MAIN,'Sidra'].filter(cat=>P.some(p=>p.cat===cat)).map(cat=>{const m=comprador(r,c,cat,false),h=comprador(r,c,cat);
   return`<div class="sec"><h3>${cat} <span class="st ${m?'ok':h?'new':'no'}">${m?'Comprador':h?'Activado hoy':'Falta activar'}</span></h3><div class="chips">${P.filter(p=>p.cat===cat).map(p=>{const e=est(r,c,p);const cl=e.h>0?'h':e.m>0?'m':e.o?'o':'';
-   return`<button class="p ${cl}" data-p="${esc(p.n)}" aria-pressed="${edP===p.n}">${esc(p.n)}${e.h>0?`<small>hoy ${esc(Object.values(pres(d,c.code,p.n,p.cat)).join(' y '))}</small>`:e.m>0?`<small>${f2(e.m)}</small>`:''}</button>`}).join('')}</div></div>`}).join('');
+   return`<button class="p ${cl}" data-p="${esc(p.n)}" aria-pressed="${edP===p.n}">${esc(p.n)}${fq(p.n)}${e.h>0?`<small>hoy ${esc(Object.values(pres(d,c.code,p.n,p.cat)).join(' y '))}</small>`:e.m>0?`<small>${f2(e.m)}</small>`:''}</button>`}).join('')}</div></div>`}).join('');
  $('sNota').value=S.notas[c.code]||''}
 
 function tVol(){const d=dia(),cat={},mar={};let tot=0;
@@ -649,7 +654,7 @@ $('hCat').addEventListener('input',e=>{const d=dia();(d.cm=d.cm||{})[e.target.da
 $('hAdd').addEventListener('click',()=>{const L=$('hAcc').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length)return;const d=dia();d.acc=[...new Set([...(d.acc||[]),...L])];$('hAcc').value='';save();manana()});
 $('hAccs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dia().acc.splice(+b.dataset.i,1);save();manana()});
 $('ejPro').addEventListener('click',proponer);
-$('hProm').addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(!b)return;S.prom.combos.splice(+b.dataset.cx,1);save();manana()});
+$('hProm').addEventListener('click',e=>{const f=e.target.closest('[data-fx]');if(f){S.prom.fo=S.prom.fo.filter(n=>n!==f.dataset.fx);save();manana();return}const b=e.target.closest('[data-cx]');if(!b)return;S.prom.combos.splice(+b.dataset.cx,1);save();manana()});
 $('irRec').addEventListener('click',()=>{const t=$('penCard').hidden?$('recCard'):$('penCard');scrollTo(0,t.getBoundingClientRect().top+scrollY-$('cCnt').closest('main').previousElementSibling.offsetHeight-10)});
 for(const k of['ejLst','recLst','tEj'])$(k).addEventListener('click',e=>{const b=e.target.closest('.li');if(b)abrir(b.dataset.c)});
 $('penLst').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;(S.est=S.est||{})[b.dataset.id]=b.dataset.e;save();render()});
@@ -672,7 +677,7 @@ $('pdfIn').addEventListener('change',async e=>{const fs=[...e.target.files];if(!
   if(!p.clients.length)throw new Error('sin clientes');const r=p.clients[0].ruta||f.name;p.clients.forEach(c=>c.name=c.name.toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()));
   S.port[r]={fecha:DDMM,iso:DK,cols:p.cols,clients:p.clients};ok.push(`Ruta ${r}: ${p.clients.length} clientes`)}catch(err){ok.push(`${f.name}: no lo pude leer`)}}
  save();m.textContent=ok.join(' · ');e.target.value='';if(!S.port[S.ruta])S.ruta=R()[0];render()});
-function arregla(){const P=S.prom;if(!P)return;delete P.list;for(const k of P.combos||[]){delete k.full;delete k.fin;for(const i of k.it)if(i.n==='Golden')i.p='Imperial'}}
+function arregla(){const P=S.prom;if(!P)return;delete P.list;if(!P.fo)P.fo=['Iguana','Isenbeck','Schneider','Amstel Lager','Imperial','Levité','Villa Del Sur','Villavicencio','1888','Absolut','Beefeater','Blenders Pride','Mumm'];for(const k of P.combos||[]){delete k.full;delete k.fin;for(const i of k.it)if(i.n==='Golden')i.p='Imperial'}}
 arregla();if(S.accs){const d=dia();d.acc=[...new Set([...(d.acc||[]),...S.accs])];delete S.accs}save();
 if(!S.m12){for(const k of Object.keys(S.hoy).filter(k=>k<'2026-12-16')){const d=S.hoy[k];for(const[code,v]of Object.entries(d.v||{})){const x=cliDe(code);if(!x)continue;for(const[n,q]of Object.entries(v)){const p=prods(x.r).find(p=>p.n===n);if(!p||p.cat!=='Cerveza'||Number.isInteger(q*4)||((d.x||{})[code]||{})[n])continue;const o=lee(String(q));if(!o||o.s>=24)continue;((d.x=d.x||{})[code]=d.x[code]||{})[n]={24:txt(o)};v[n]=+(o.b+o.s/24).toFixed(5)}}}S.m12=1;save()}
 render();
