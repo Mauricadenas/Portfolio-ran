@@ -57,7 +57,7 @@ header .sub{color:var(--mut);font-size:14px;margin-top:4px}
 </div></header>
 <style>
 nav.tabs{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
-nav.tabs .wrap{display:flex;gap:8px;padding-top:10px;padding-bottom:10px}
+nav.tabs .wrap{display:flex;gap:8px;padding-top:10px;padding-bottom:10px}nav.tabs .wrap[role=tablist]{display:grid;grid-template-columns:repeat(6,1fr);gap:6px 8px}nav.tabs [role=tablist]>button{grid-column:span 2;min-height:44px}
 nav.tabs button{flex:1 1 auto;font-weight:600;padding:0 6px;font-size:15px}
 nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-color:var(--band)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -86,7 +86,9 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 <button role="tab" id="tM" aria-selected="true">Mañana</button>
 <button role="tab" id="tC" aria-selected="false">Clientes</button>
 <button role="tab" id="tO" aria-selected="false">Objetivos</button>
+<button role="tab" id="tI" aria-selected="false">Tienda ideal</button>
 <button role="tab" id="tT" aria-selected="false">Tarde</button>
+<button role="tab" id="tR" aria-selected="false">Repago</button>
 </div></nav>
 <main class="wrap">
 <section id="vM">
@@ -116,10 +118,17 @@ nav.tabs button[aria-selected=true]{background:var(--band);color:#fff;border-col
 <div class="card avisa" id="recCard" hidden><h3>Para recuperar</h3><p class="mut">Te las rechazaron. Volvé a ofrecerlas.</p><div class="lst" id="recLst"></div></div>
 
 </section>
+<section id="vI" hidden>
+<div class="card" id="tiCard"><h2 id="tiTit" style="margin:0 0 4px"></h2><p class="mut" style="margin:0">Lo que te piden este mes. Se marca en la ficha de cada cliente.</p><div id="tiLst"></div></div>
+</section>
 <section id="vO" hidden>
-<div id="oAviso"></div><details class="card" id="tiCard"><summary id="tiTit"></summary><div id="tiLst"></div></details><div id="oLst"></div>
+<div id="oAviso"></div><div id="oLst"></div>
 <div class="row" style="margin:14px 0 40px"><button class="btn" id="oNew">Agregar objetivo</button></div>
 <div class="card" id="oForm" hidden></div>
+</section>
+<section id="vR" hidden>
+<div class="card"><h2 style="margin:0 0 4px">Repago de equipos de frío</h2><p class="mut" id="rpSub" style="margin:0 0 10px"></p><label class="file ancho claro">Cargar planilla de repago (Excel)<input type="file" id="rpIn" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label><div class="msg" id="rpMsg" role="status"></div></div>
+<div id="rpLst"></div>
 </section>
 <section id="vT" hidden>
 <div class="card" style="background:var(--band);color:#fff;border-color:var(--band)"><h3>Vendiste hoy</h3><div id="tRes"></div></div>
@@ -186,6 +195,7 @@ textarea.nota{width:100%;min-height:90px;border-radius:12px;border:1px solid var
 <div class="card" id="dTod"><h3>Productos</h3><p class="mut">Tocá lo que vendiste. Después corregí la cantidad ahí mismo: 2, o 0,6 si son 6 sueltas.</p><div class="ley"><span class="b">Hoy</span><span class="a">Este mes</span><span class="c">Compró antes</span><span class="d">Nunca</span></div><div id="sCats"></div></div>
 <div class="card"><h3>Ejecución</h3><p class="mut">Tocá lo que ya hiciste.</p><div id="sEj"></div></div>
 <div class="card"><h3 id="sTiT">Tienda ideal</h3><div id="sTi"></div></div>
+<div class="card" id="sRpC" hidden><h3>Repago del equipo de frío</h3><div id="sRp"></div></div>
 <div class="card"><h3>Notas</h3><textarea class="nota" id="sNota" placeholder="Ej.: hablar con el hijo, ir después de las 10…"></textarea></div>
 <details class="card" id="sObjD"><summary>Objetivos con este cliente</summary><div id="sObj"></div></details>
 <details class="card"><summary>Resumen del mes</summary><div class="reng" id="sReng"></div></details>
@@ -434,7 +444,7 @@ const diasRest=()=>{let n=0;const fer=['01-01','05-01','12-08','12-25'];for(cons
 const faltanObj=(r,c)=>OB().filter(o=>o.t==='cob'&&oP(o,r).length&&!suma(o,r,c));
 const grupos=()=>[...new Set(OB().map(o=>o.g||'Mensuales'))];
 let filO=null,fe=null;const abG=new Set();
-function objetivos(){tienda();
+function objetivos(){
  const L=OB();
  $('oAviso').innerHTML=L.length&&S.obj.mes!==MK?`<div class="card" style="border:2px solid var(--warn)"><h3>Revisá tus objetivos</h3><p class="mut">Estos son de ${MESES[+S.obj.mes.slice(5)-1]}. Cambiá las metas de ${MESES[hoyD.getMonth()]} o confirmá que siguen iguales.</p><button class="btn" id="oMes">Siguen iguales</button></div>`:'';
  const dr=diasRest(),ya=a=>a.falta<=0&&(a.meta>0||a.pc>=100);
@@ -508,26 +518,70 @@ function proponer(){const d=dia();d.ej=d.ej||{};const ult={};for(const k of Obje
  for(const{x}of L.slice(0,Math.max(0,4-Object.keys(d.ej).length)))d.ej[x.c.code]={};save();render()}
 
 // ---- tienda ideal: una vez por mes, por cliente. S.ti={meta,foco,link,m:{mes:{cliente:{tarea:día,app:1}}}}
-const TI=[['cer','Conquista de cerveza'],['agu','Conquista de agua'],['foc','Foco del mes'],['per','Ejecución Pernod Ricard'],['com','Comunicación externa']];
-const ti=()=>{const t=S.ti||(S.ti={});t.meta=t.meta||{};t.m=t.m||{};t.m[MK]=t.m[MK]||{};return t};
+// EDF blanco = heladera del cliente, que no es de ninguna empresa. Conquista = un piso con nuestras marcas. Un cliente puede sumar en todas.
+const TI=[['cer','Conquista EDF blanco: Cerveza'],['ado','Conquista EDF blanco: ADO'],['mul','Conquista EDF blanco: Multi'],['mum','Ejecución MUMM'],['com','Comunicación externa'],['car','Carta ON']];
+const TID={cer:10,ado:8,mul:5,mum:5,com:10};
+const ti=()=>{const t=S.ti||(S.ti={});t.meta=t.meta||{};t.m=t.m||{};
+ if(!t.v2){for(const M of Object.values(t.m))for(const x of Object.values(M)){if(x.agu){x.ado=x.agu;delete x.agu}if(x.per){x.mum=x.per;delete x.per}delete x.foc}delete t.meta.agu;delete t.meta.per;delete t.meta.foc;for(const k in TID)if(t.meta[k]==null)t.meta[k]=TID[k];t.v2=1}
+ t.m[MK]=t.m[MK]||{};return t};
+const tiOn=code=>tipo(code).canal==='On-premise'||!!tiM(code).car;
 const tiM=code=>ti().m[MK][code]||{};
-const tiN=k=>k==='foc'&&(ti().foco||{})[MK]?'Foco del mes: '+ti().foco[MK]:TI.find(x=>x[0]===k)[1];
+const tiN=k=>TI.find(x=>x[0]===k)[1];
 const tiH=k=>Object.keys(ti().m[MK]).filter(c=>tiM(c)[k]&&cliDe(c));
 const tiAlgo=code=>TI.some(([k])=>tiM(code)[k]);
 const tiSin=()=>Object.keys(ti().m[MK]).filter(c=>tiAlgo(c)&&!tiM(c).app&&cliDe(c));
 let filTi=null,tiEd=false;
 const urlOk=u=>/^https?:\/\/[^\s]+\.[^\s]+/i.test(u||'');
-const tiLink=()=>urlOk(ti().link)?`<a class="file ancho claro" href="${esc(ti().link)}" target="_blank" rel="noopener" style="text-decoration:none;margin-top:10px">Abrir la app de la empresa</a>`:'';
+const tiLink=()=>urlOk(ti().link)?`<a class="file ancho claro" href="${esc(ti().link)}" target="_blank" rel="noopener" style="text-decoration:none;margin-top:10px">Abrir la nube de la empresa</a>`:'';
 function tienda(){const t=ti(),A=TI.map(([k])=>({k,v:tiH(k).length,m:+t.meta[k]||0})),con=A.filter(x=>x.m),ok=con.filter(x=>x.v>=x.m).length,sin=tiSin().length;
- $('tiTit').textContent='Tienda ideal'+(con.length?`: ${ok} de ${con.length}`:'');
+ $('tiTit').textContent='Tienda ideal'+(con.length?`: ${ok} de ${con.length} cumplidas`:'');
  if($('tiLst').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
  $('tiLst').innerHTML=tiEd?`<p class="mut">Cuántas te piden este mes.</p>${TI.map(([k,n])=>`<div class="fila"><b>${n}</b><input class="in" type="number" inputmode="numeric" min="0" data-m="${k}" value="${esc(t.meta[k]??'')}" placeholder="0" aria-label="Cuántas: ${n}"></div>`).join('')}
-  <label class="fld">¿Cuál es el foco de ${MESES[hoyD.getMonth()]}?<input class="in" data-foco="1" value="${esc((t.foco||{})[MK]||'')}" placeholder="Ej.: Multi"></label>
-  <label class="fld">Link de la app de la empresa<input class="in" data-link="1" type="url" inputmode="url" value="${esc(t.link||'')}" placeholder="https://…"></label><button class="btn ancho" data-a="fin" style="margin-top:12px">Listo</button>`:
- A.map(({k,v,m})=>{const si=m&&v>=m;return`<div class="ob"><div class="t"><span>${esc(tiN(k))}</span></div><div class="g ${si||!m?'k':''}">${m?(si?'¡Cumplido!':(m-v===1?'Falta 1':'Faltan '+(m-v))):v+(v===1?' hecha':' hechas')}</div>${m?`<span class="barra"><i style="width:${Math.min(100,v/m*100)}%"></i></span><div class="m">Llevás ${v} de ${m}</div>`:''}<div class="row"><button class="btn" data-v="no" data-k="${k}">A quién le falta</button>${v?`<button data-v="si" data-k="${k}">Hechas</button>`:''}</div></div>`}).join('')+
-  (sin?`<div class="ob"><div class="g">${sin===1?'1 cliente':sin+' clientes'} sin cargar en la app de la empresa</div><button data-v="app">Ver cuáles</button></div>`:'')+tiLink()+`<button class="ancho" data-a="ed" style="margin-top:10px">${con.length?'Cambiar cantidades':'Poner cuántas te piden'}</button>`}
-function tiFicha(code){const x=tiM(code),n=TI.filter(([k])=>x[k]).length;$('sTiT').textContent=`Tienda ideal: ${n} de ${TI.length}`;
- $('sTi').innerHTML=`<p class="mut">Lo que ya le hiciste en ${MESES[hoyD.getMonth()]}.</p>`+TI.map(([k])=>`<button class="ej" data-k="${k}" aria-pressed="${!!x[k]}">${esc(tiN(k))}${x[k]?` · ${+x[k].slice(8)}/${+x[k].slice(5,7)}`:''}</button>`).join('')+(n?tiLink()+`<button class="ej" data-k="app" aria-pressed="${!!x.app}">Ya lo cargué en la app de la empresa</button>`:'')}
+  <label class="fld">Link de la nube de la empresa<input class="in" data-link="1" type="url" inputmode="url" value="${esc(t.link||'')}" placeholder="https://…"></label><button class="btn ancho" data-a="fin" style="margin-top:12px">Listo</button>`:
+ A.map(({k,v,m})=>{const si=m&&v>=m;return`<div class="ob"><div class="t"><span>${esc(tiN(k))}</span></div><div class="g ${si||!m?'k':''}">${m?(si?'¡Cumplido!':(m-v===1?'Falta 1':'Faltan '+(m-v))):v+(v===1?' hecha':' hechas')}</div>${m?`<span class="barra"><i style="width:${Math.min(100,v/m*100)}%"></i></span><div class="m">Llevás ${v} de ${m} · ${Math.round(v/m*100)} %${si?'':` · <b>mínima: ${Math.ceil((m-v)/Math.max(1,diasRest()))} por día</b>`}</div>`:''}<div class="row"><button class="btn" data-v="no" data-k="${k}">A quién le falta</button>${v?`<button data-v="si" data-k="${k}">Hechas</button>`:''}</div></div>`}).join('')+
+  (sin?`<div class="ob"><div class="g">${sin===1?'1 cliente':sin+' clientes'} sin cargar en la nube de la empresa</div><button data-v="app">Ver cuáles</button></div>`:'')+tiLink()+`<button class="ancho" data-a="ed" style="margin-top:10px">${con.length?'Cambiar cantidades':'Poner cuántas te piden'}</button>`}
+// ---- repago de equipos de frío: planilla del supervisor (objetivo por puertas, lo que compró hasta una fecha) + lo vendido en la app después
+// S.rep={fecha,carga,c:{id:{n,ruta,tipo,pc,pa,oc,oa,cc,ca,fc,fa,bc,ba}}}
+async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),F={};let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+ let p=dv.getUint32(e+16,true);const n=dv.getUint16(e+10,true);
+ for(let i=0;i<n;i++){const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+  F[name]=async()=>{const s=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(s,s+cs);if(m===0)return new TextDecoder().decode(raw);
+   return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()};p+=46+nl+xl+cl}return F}
+async function leeXlsx(file){const F=await unzip(await file.arrayBuffer()),X=t=>new DOMParser().parseFromString(t,'application/xml');
+ const ss=F['xl/sharedStrings.xml']?[...X(await F['xl/sharedStrings.xml']()).getElementsByTagName('si')].map(s=>[...s.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+ const hoja=Object.keys(F).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)))[0];if(!hoja)throw new Error('hoja');
+ const col=r=>{let n=0;for(const ch of r.replace(/\d+/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
+ return[...X(await F[hoja]()).getElementsByTagName('row')].map(row=>{const a=[];for(const c of row.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let x=t==='inlineStr'?[...c.getElementsByTagName('t')].map(t=>t.textContent).join(''):v?v.textContent:'';if(t==='s')x=ss[+x]??'';a[col(c.getAttribute('r'))]=x}return a})}
+const nrm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+const numX=s=>{s=String(s??'').trim();if(!s||s==='-')return 0;if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0};
+function repParse(rows){let hi=rows.findIndex(r=>r&&r.some(x=>/^id ?cliente/.test(nrm(x))));if(hi<0)throw new Error('cab');
+ const H=rows[hi].map(nrm),find=(re,from=0)=>{for(let i=from;i<H.length;i++)if(H[i]&&re.test(H[i]))return i;return -1};
+ const id=find(/^id ?cliente/),rs=find(/raz/),fr=find(/frec/),ti=find(/^tipo/),pc=find(/puertas.*cvz/),pa=find(/puertas.*ado/),oc=find(/^cvz$/),oa=find(/^ado$/),cc=find(/compro.*cvz/),ca=find(/compro.*ado/),fc=find(/falta.*cvz/),fa=find(/falta.*ado/),bc=find(/(bultos|packs).*cvz/),ba=find(/(bultos|packs).*ado/);
+ let fecha='';for(const r of rows.slice(0,hi+1))for(const x of r||[]){const m=String(x??'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m&&!fecha)fecha=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}
+ const C={};for(const r of rows.slice(hi+1)){if(!r)continue;const k=String(r[id]??'').trim().replace(/\.0$/,'');if(!/^\d+$/.test(k))continue;const g=i=>i<0?0:numX(r[i]);
+  C[k]={n:String(r[rs]??'').trim(),ruta:String(r[fr]??'').trim(),tipo:String(r[ti]??'').trim(),pc:g(pc),pa:g(pa),oc:g(oc),oa:g(oa),cc:g(cc),ca:g(ca),fc:g(fc),fa:g(fa),bc:g(bc),ba:g(ba)}}
+ return{fecha:fecha||DK,C}}
+// bultos y hl vendidos en la app a un cliente, en una categoría, después de la fecha de la planilla
+function repVend(code,cat,desde){let b=0,hl=0;for(const[k,d]of Object.entries(S.hoy)){if(k<=desde||k.slice(0,7)!==desde.slice(0,7))continue;const v=(d.v||{})[code];const x=cliDe(code);if(!v||!x)continue;
+ for(const[n,q]of Object.entries(v)){const p=prods(x.r).find(p=>p.n===n);if(!p||p.cat!==cat||!(q>0))continue;if(!(padre(n)&&v[padre(n)]>0))b+=+q;hl+=hlDe(d,code,n,cat)}}return{b,hl}}
+// bultos por hl: los de la fila; si no tiene, el promedio de la planilla
+const repFac=(Fb,Fh)=>{const A=Object.values(S.rep.c).filter(x=>x[Fb]&&x[Fh]).map(x=>x[Fb]/x[Fh]);return A.length?A.reduce((a,b)=>a+b,0)/A.length:9};
+function repDe(code){const R0=S.rep;if(!R0||!R0.c[code])return null;const x=R0.c[code],o={};
+ for(const[k,cat,O,Cm,Fh,Fb]of[['c','Cerveza','oc','cc','fc','bc'],['a','Agua','oa','ca','fa','ba']]){if(!x[O])continue;const v=repVend(code,cat,R0.fecha),f=x[Fb]&&x[Fh]?x[Fb]/x[Fh]:repFac(Fb,Fh),
+  com=x[Cm]+v.hl,fh=Math.max(0,x[O]-com),fb=Math.max(0,Math.ceil((x[Fb]||x[Fh]*f)-v.b-1e-9)),ob=Math.round(x[O]*f);o[k]={ob,oh:x[O],ch:com,fh,fb:fh>0?Math.max(fb,1):0,pc:Math.min(100,Math.round(com/x[O]*100)),hoy:v.b}}
+ return{x,o}}
+const repN={c:'Cerveza',a:'ADO'};
+const repLin=(k,y)=>`<div class="ob" style="padding:10px 0"><div class="t"><span>${repN[k]}</span></div><div class="g ${y.fb?'':'k'}">${y.fb?(y.fb===1?'Le falta 1 bulto':`Le faltan ${y.fb} bultos`):'¡Cumplido!'}</div><span class="barra"><i style="width:${y.pc}%"></i></span><div class="m">Objetivo ${y.ob} bultos (${f2(y.oh)} hl) · lleva ${f2(y.ch)} hl · ${y.pc} %${y.fb?` · falta ${f2(y.fh)} hl`:''}</div></div>`;
+function repago(){const R0=S.rep;$('rpSub').textContent=R0?`Planilla con lo comprado al ${+R0.fecha.slice(8)}/${+R0.fecha.slice(5,7)}. Le sumo lo que vendés después en la app.`:'Cargá la planilla de repago que manda el supervisor. Se muestran tus clientes con equipo y cuánto les falta.';
+ if(!R0){$('rpLst').innerHTML='';return}
+ const L=Object.keys(R0.c).map(code=>({code,r:repDe(code)})).filter(z=>z.r&&Object.keys(z.r.o).length),fal=z=>Object.values(z.r.o).reduce((a,y)=>a+y.fb,0),pcm=z=>Math.min(...Object.values(z.r.o).map(y=>y.pc));
+ L.sort((a,b)=>pcm(a)-pcm(b)||fal(b)-fal(a));const ok=L.filter(z=>!fal(z)).length,tb=L.reduce((a,z)=>a+((z.r.o.c||{}).fb||0),0),ta=L.reduce((a,z)=>a+((z.r.o.a||{}).fb||0),0);
+ $('rpLst').innerHTML=`<div class="card"><p style="font-size:21px;margin:0"><b>${ok} de ${L.length}</b> clientes ya cumplieron</p><p class="mut" style="margin:6px 0 0">Faltan en total ${tb} bultos de cerveza y ${ta} de ADO.</p></div>`+
+  L.map(({code,r:{x,o}})=>{const c=cliDe(code);return`<div class="card"><h3 style="margin:0">${esc(c?c.c.name:x.n||code)}</h3><p class="mut" style="margin:2px 0 4px">#${esc(code)}${c?' · '+esc(rn(c.r)):x.ruta?' · '+esc(x.ruta):''}${x.tipo?' · '+esc(x.tipo):''} · Puertas: ${x.pc?x.pc+' de cerveza':''}${x.pc&&x.pa?', ':''}${x.pa?x.pa+' de ADO':''}${!x.pc&&!x.pa?'–':''}</p>${Object.entries(o).map(([k,y])=>repLin(k,y)).join('')}${c?`<button class="li" data-c="${esc(code)}" style="margin-top:6px"><span class="n">Abrir cliente</span></button>`:''}</div>`}).join('')}
+function repFicha(code){const r=repDe(code);$('sRpC').hidden=!r||!Object.keys(r.o).length;if($('sRpC').hidden)return;
+ $('sRp').innerHTML=`<p class="mut" style="margin:0">${esc(r.x.tipo||'Equipo de frío')} · ${r.x.pc?r.x.pc+' puerta'+(r.x.pc>1?'s':'')+' de cerveza':''}${r.x.pc&&r.x.pa?', ':''}${r.x.pa?r.x.pa+' de ADO':''}. Comprado al ${+S.rep.fecha.slice(8)}/${+S.rep.fecha.slice(5,7)} más lo de la app.</p>`+Object.entries(r.o).map(([k,y])=>repLin(k,y)).join('')}
+function tiFicha(code){const x=tiM(code),L=TI.filter(([k])=>k!=='car'||tiOn(code)),n=L.filter(([k])=>x[k]).length;$('sTiT').textContent=`Tienda ideal: ${n} de ${L.length}`;
+ $('sTi').innerHTML=`<p class="mut">Lo que ya le hiciste en ${MESES[hoyD.getMonth()]}. Un cliente puede sumar en todas.${tiOn(code)?'':' La carta aparece si el cliente es On-premise.'}</p>`+L.map(([k])=>`<button class="ej" data-k="${k}" aria-pressed="${!!x[k]}">${esc(tiN(k))}${x[k]?` · ${+x[k].slice(8)}/${+x[k].slice(5,7)}`:''}</button>`).join('')+(n?tiLink()+`<button class="ej" data-k="app" aria-pressed="${!!x.app}">Ya lo cargué en la nube de la empresa</button>`:'')}
 function clientes(){
  $('penCard').hidden=!PREG.length;$('penLst').innerHTML=PREG.map(x=>`<div class="vs"><b style="font-size:20px">${esc(x.c.name)}</b><div>${esc(x.n)}: ${diceP(S.hoy[x.k],x.c.code,x.n,'')||f2(x.q)+' bultos'} · ${+x.k.slice(8)}/${+x.k.slice(5,7)}</div><div class="dos"><button data-e="ok" data-id="${esc(x.id)}">Llegó</button><button data-e="no" data-id="${esc(x.id)}" style="color:var(--warn)">La rechazaron</button></div></div>`).join('');
  {const RR=todos().map(x=>({...x,q:recu(x.c.code)})).filter(x=>x.q.length);$('recCard').hidden=!RR.length;$('recLst').innerHTML=RR.map(x=>`<button class="li" data-c="${esc(x.c.code)}"><span><span class="n">${esc(x.c.name)}</span><br><span class="c" style="color:var(--warn)">${x.q.map(([n,q])=>esc(n)+' −'+f2(q)).join(', ')}</span></span></button>`).join('')}
@@ -540,8 +594,8 @@ function clientes(){
  const sc='Sin clasificar';if(filT.canal)L=L.filter(({c})=>clas(c.code,'canal')===filT.canal);if(filT.iva)L=L.filter(({c})=>clas(c.code,'iva')===filT.iva);
  $('filCa').innerHTML=[...CANAL,sc].map(k=>`<button class="chip" data-k="canal" data-v="${k}" aria-pressed="${filT.canal===k}">${k}</button>`).join('');
  $('filIv').innerHTML=[...IVA,sc].map(k=>`<button class="chip" data-k="iva" data-v="${k}" aria-pressed="${filT.iva===k}">${k}</button>`).join('');
- if(filTi)L=L.filter(({c})=>filTi.v==='app'?tiAlgo(c.code)&&!tiM(c.code).app:filTi.v==='si'?tiM(c.code)[filTi.k]:!tiM(c.code)[filTi.k]);$('tiNo').hidden=!filTi;
- $('cCnt').textContent=(filTi?(filTi.v==='app'?'Sin cargar en la app de la empresa: ':tiN(filTi.k)+(filTi.v==='si'?', hechas: ':', falta: ')):'')+(filC?`Les falta ${filC.toLowerCase()}: `:filO?`Les falta ${OB().find(o=>o.id===filO)?.n||''}: `:'')+L.length+(L.length===1?' cliente':' clientes');
+ if(filTi)L=L.filter(({c})=>filTi.v==='app'?tiAlgo(c.code)&&!tiM(c.code).app:filTi.v==='si'?tiM(c.code)[filTi.k]:!tiM(c.code)[filTi.k]&&(filTi.k!=='car'||tiOn(c.code)));$('tiNo').hidden=!filTi;
+ $('cCnt').textContent=(filTi?(filTi.v==='app'?'Sin cargar en la nube de la empresa: ':tiN(filTi.k)+(filTi.v==='si'?', hechas: ':', falta: ')):'')+(filC?`Les falta ${filC.toLowerCase()}: `:filO?`Les falta ${OB().find(o=>o.id===filO)?.n||''}: `:'')+L.length+(L.length===1?' cliente':' clientes');
  $('fil').innerHTML=MAIN.map(c=>`<button class="chip" data-f="${c}" aria-pressed="${filC===c}">${c}</button>`).join('');
  $('cLst').innerHTML=L.length?L.map(({r,c})=>{const v=dia().v[c.code];
   return`<button class="li" data-c="${esc(c.code)}"><span><span class="n">${esc(c.name)}</span>${sig(c.code)}<br><span class="c">#${esc(c.code)} · ${esc(rn(r))}${v?' · vendido hoy':''}${S.notas[c.code]?' · con notas':''}${(F=>{const A=OB().some(ATL),n=F.filter(o=>!A||ATL(o)).length;return n?`<br><b style="color:var(--warn)">Le ${n===1?'falta':'faltan'} ${n} ${A?'de Atlanta':n===1?'objetivo':'objetivos'}</b>`:''})(faltanObj(r,c))}</span></span>${cajas(r,c)}</button>`}).join(''):'<p class="empty">No hay clientes con ese filtro.</p>'}
@@ -610,7 +664,7 @@ function sheet(){const x=cliDe(abierto);if(!x)return;const{r,c}=x,P=prods(r),col
   $('sOfr').innerHTML=`<h3 class="tit">Qué le ofrezco</h3>`+((o.cb||OF.length)?'<div class="of2s">'+(o.cb?fila(esc(o.cb.k.n),`Activa ${o.cb.a.length} de Atlanta: ${o.cb.k.it.map(x=>x.q+' '+esc(x.n)).join(' + ')}`,`<button class="btn" data-combo="${o.cb.i}">Vendí</button>`):'')+OF.map(x=>{
    if(x.fam){const ob=OB().find(o=>o.t==='cob'&&famO(o)===x.fam),a=ob&&avance(ob);return fila(x.fam+bom,'Foco de hoy'+(a&&a.falta>0?` · faltan ${f2(a.falta)} clientes`:''),x.fam==='Mainstream litro'?ir('Cerveza','Elegir','12'):ir('Agua','Elegir','c'))}
    const n=x.p.n;return fila(esc(n)+fq(n),M(x.w[0]),n==='Mainstream litro'?ir('Cerveza','Elegir','12'):gustos(r,n).length||tams(n).length||abre(x.p)?ir(x.p.cat,'Elegir','',n):`<button class="btn p" data-p="${esc(n)}" data-m="${x.p.cat==='Cerveza'?24:''}">+ 1</button>`)}).join('')+'</div>':'<p class="mut">No le falta nada de lo que buscás hoy.</p>')}
- tiFicha(c.code);
+ tiFicha(c.code);repFicha(c.code);
  {const e=(d.ej||{})[c.code];$('sEj').innerHTML=EJ.map(([k,n])=>`<button class="ej" data-k="${k}" aria-pressed="${!!(e&&e[k])}">${n}</button>`).join('')+`<button class="ancho" data-k="lista" style="margin-top:12px">${e?'Sacar de las ejecuciones de hoy':'Dejarla para la tarde'}</button>`}
  $('sObjD').hidden=!OB().length;
  const est1=p=>{const e=est(r,c,p);return e.h>0?'h':e.m>0?'m':e.o?'o':''};
@@ -670,11 +724,11 @@ function cierreTxt(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),L=lista(),
  for(const c of MAIN){const con=L.filter(({r,c:x})=>comprador(r,x,c)).length;const hy=L.filter(({r,c:x})=>comprador(r,x,c)&&!comprador(r,x,c,false)).length;lines.push(`- ${c}: ${con}/${N}${hy?' (+'+hy+' hoy)':''}`)}
  for(const g of grupos().filter(g=>!OB().some(ATL)||/atlanta/i.test(g))){lines.push('',g.toUpperCase());for(const o of OB().filter(o=>(o.g||'Mensuales')===g)){const a=avance(o);lines.push(`- ${o.n}: ${o.t==='man'?a.pc+'%':f2(a.v)+' de '+f2(a.meta)+(o.t==='cob'?' clientes':' hl')+' ('+a.pc+'%)'}`)}}
  return lines.join('\n')}
-function render(){calc();header();if(tab==='M')manana();else if(tab==='C')clientes();else if(tab==='O')objetivos();else tarde();if(abierto)sheet()}
+function render(){calc();header();if(tab==='M')manana();else if(tab==='C')clientes();else if(tab==='O')objetivos();else if(tab==='I')tienda();else if(tab==='R')repago();else tarde();if(abierto)sheet()}
 // eventos
 $('rutas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ruta=b.dataset.r;save();render()});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;if(tab==='C')filC=filC===b.dataset.cat?null:b.dataset.cat;else selCat=b.dataset.cat;render()});
-const TB={M:['tM','vM'],C:['tC','vC'],O:['tO','vO'],T:['tT','vT']};
+const TB={M:['tM','vM'],C:['tC','vC'],O:['tO','vO'],I:['tI','vI'],T:['tT','vT'],R:['tR','vR']};
 for(const[k,[b]]of Object.entries(TB))$(b).addEventListener('click',()=>{tab=k;for(const[j,[bb,v]]of Object.entries(TB)){$(bb).setAttribute('aria-selected',j===k);$(v).hidden=j!==k}render();{const n=document.querySelector('nav.tabs'),y=document.querySelector('header').offsetHeight;if(scrollY>y)scrollTo(0,y)}});
 const abrir=code=>{abierto=code;modo={cer:'24',lev:'c'};sheet();$('sheet').hidden=false;$('sheet').scrollTop=0;document.body.style.overflow='hidden'};
 $('fLst').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)abrir(b.dataset.c)});
@@ -770,6 +824,11 @@ $('bkOk').addEventListener('click',()=>{try{const t=$('bkTxt').value.trim().repl
  S.uni=Object.assign({},S.uni||{},o.uni||{});S.est=Object.assign({},S.est||{},o.est||{});
  for(const[k,v]of Object.entries(o.hoy||{}))S.hoy[k]=Object.assign({},S.hoy[k]||{},v);if(!S.port[S.ruta])S.ruta=Object.keys(S.port)[0]||'24';save();$('bkMsg').textContent='Listo, datos cargados.';render()}catch(e){$('bkMsg').textContent='Ese texto no es un respaldo válido.'}});
 let pdfjs=null;
+$('rpIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('rpMsg');m.textContent='Leyendo la planilla…';
+ try{const P=repParse(await leeXlsx(f)),ids=Object.keys(P.C),mios=ids.filter(k=>cliDe(k));if(!ids.length)throw new Error('vacía');
+  const C={};for(const k of(mios.length?mios:ids))C[k]=P.C[k];S.rep={fecha:P.fecha,carga:DK,c:C};save();m.textContent=`Listo: ${Object.keys(C).length} clientes con equipo${mios.length?'':' (ninguno coincide con tu portfolio)'}.`;repago()}
+ catch(err){m.textContent='No pude leer la planilla. Tiene que ser el Excel (.xlsx) del repago, con la columna "ID cliente".'}});
+$('rpLst').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)abrir(b.dataset.c)});
 $('pdfIn').addEventListener('change',async e=>{const fs=[...e.target.files];await cargar(fs);e.target.value=''});
 async function cargar(fs){if(!fs.length)return;const m=$('pdfMsg');m.textContent='Leyendo…';
  try{if(!pdfjs){pdfjs=await import('./pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.mjs',location.href).href}}catch(err){m.textContent='No pude abrir el lector de PDF. Probá de nuevo con internet.';return}
