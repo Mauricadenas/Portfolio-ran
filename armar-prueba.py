@@ -15,7 +15,7 @@ s=s[:i]+PORTON+s[j:]
 # 2) datos propios en el celular, sin tocar los de Mauricio
 rep("const KEY='portfolio-mauri-v2';","const KEY='portfolio-prueba-v1';")
 s=re.sub(r"try\{const o=JSON\.parse\(localStorage\.getItem\('portfolio-mauri-v1'\)\).*?catch\(e\)\{\}\n","",s,count=1)
-rep("const RN={24:'Luju',25:'Mavi',26:'Misa'}","const RN={}")
+rep("const RN={24:'Luju',25:'Mavi',26:'Misa'},rn=r=>RN[r]||'Ruta '+r;","// sus rutas por número, de menor a mayor: Luju (lunes y jueves), Mavi (martes y viernes), Misa (miércoles y sábado)\nconst NR=['Luju','Mavi','Misa'],rn=r=>{const k=Object.keys(S.port||{}).filter(x=>/^\\d+$/.test(x)).sort((a,b)=>a-b),i=k.indexOf(String(r));return i>=0&&i<3?NR[i]:'Ruta '+r};")
 rep("const SEED={};","const SEED={};const NOM=(()=>{try{return JSON.parse(localStorage.getItem('prueba-acceso')).nom||''}catch(e){return ''}})()||'Preventista';")
 # 3) su nombre en lugar del de Mauricio
 rep('Herramienta personal<br>de Mauricio Cadenas<br>','<span id="pNom"></span><br><span id="pDias" style="font-weight:600"></span><br>')
@@ -34,8 +34,8 @@ w=(R/'sw.js').read_text()
 w=w.replace("const V='portfolio-ran-v21';","const V='portfolio-prueba-v1';")
 w=re.sub(r"const V='[^']+';","const V='portfolio-prueba-v1';",w)
 w=w.replace("'logo-portfolio.png','icon-192.png','icon-512.png','apple-touch-icon.png','pdf.min.mjs','pdf.worker.min.mjs'","'../logo-portfolio.png','../icon-192.png','../icon-512.png','../apple-touch-icon.png','../pdf.min.mjs','../pdf.worker.min.mjs'")
-w=re.sub(r"ks\.filter\(k=>[^)]*\)","ks.filter(k=>k.startsWith('portfolio-prueba-')&&k!==V)",w,count=1)
-w=w.replace(" // la prueba para terceros va siempre por la red y no toca la copia guardada de la app\n if(u.pathname.includes('/demo/'))return;"," // el permiso de la prueba siempre se pregunta a internet\n if(u.pathname.endsWith('/acceso.json'))return;")
+w=w.replace("ks.filter(k=>k.startsWith('portfolio-ran-')&&k!==V)","ks.filter(k=>k.startsWith('portfolio-prueba-')&&k!==V)")
+w=w.replace(" // la prueba para terceros va siempre por la red y no toca la copia guardada de la app\n if(/\\/(demo|supervisor|prueba)\\//.test(u.pathname))return;"," // el permiso de la prueba siempre se pregunta a internet\n if(u.pathname.endsWith('/acceso.json'))return;")
 w=w.replace("caches.open('compartido')","caches.open('compartido-prueba')")
 assert "'../pdf.min.mjs'" in w and 'acceso.json' in w and 'compartido-prueba' in w and "startsWith('portfolio-prueba-')" in w
 (P/'sw.js').write_text(w)

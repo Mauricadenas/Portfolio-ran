@@ -419,7 +419,8 @@ const accDe=n=>(dia().acc||[]).filter(a=>(' '+nq(a).replace(/[^a-z0-9]+/g,' ')+'
 function comprador(r,c,cat,conHoy=true){
  if(UNI[cat]!==undefined&&num(c.v[UNI[cat]])>0)return true;
  return prods(r).some(p=>p.cat===cat&&(num(c.v[p.i])>0||pen(c.code,p.n)>0||(conHoy&&hoyQ(c.code,p.n)>0)))}
-const RN={},rn=r=>RN[r]||'Ruta '+r;
+// sus rutas por número, de menor a mayor: Luju (lunes y jueves), Mavi (martes y viernes), Misa (miércoles y sábado)
+const NR=['Luju','Mavi','Misa'],rn=r=>{const k=Object.keys(S.port||{}).filter(x=>/^\d+$/.test(x)).sort((a,b)=>a-b),i=k.indexOf(String(r));return i>=0&&i<3?NR[i]:'Ruta '+r};
 const lista=()=>S.ruta==='todas'?R().flatMap(r=>S.port[r].clients.map(c=>({r,c}))):(S.port[S.ruta]?S.port[S.ruta].clients.map(c=>({r:S.ruta,c})):[]);
 const CF='Consumidor final',CANAL=['Tradicional','Autoservicio','On-premise','Mayorista',CF],IVA=['Monotributista','Responsable inscripto'];
 // Consumidor final es solo lista de precios; lo marcado antes como situación fiscal se lee como lista
