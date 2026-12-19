@@ -1,0 +1,23 @@
+<form id="llave"><img src="../logo-portfolio.png" alt="RAN Portfolio"><b id="llH" style="font-size:24px">Prueba de Portfolio RAN</b><span id="llS">Escribí tu nombre y el código que te pasó Mauricio Cadenas.</span><input id="llN" autocomplete="name" autocapitalize="words" placeholder="Tu nombre" aria-label="Tu nombre" style="text-transform:none;font-size:22px"><input id="llC" autocomplete="off" autocapitalize="characters" placeholder="Código" aria-label="Código"><button>Entrar</button><p id="llM" role="status" style="color:#c8102e;min-height:26px"></p></form>
+<script>{
+// prueba de una semana: el código vale X días desde que se pone por primera vez, con fecha tope.
+// Funciona sin señal hasta que vence; con señal pregunta a acceso.json, y si Mauricio sacó el código, se cierra.
+const K='prueba-acceso',DIA=864e5,$=i=>document.getElementById(i);
+const g=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},w=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+const idDe=async c=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ran-prueba|'+c)))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,20);
+const lista=async()=>{const r=await fetch('acceso.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return (await r.json()).codigos||[]};
+const finDe=(a,x)=>Math.min(a.ini+x.dias*DIA,+new Date(x.tope));
+function cerrar(){const a=g();a.fin=0;w(a);document.documentElement.classList.add('cerrado');$('llH').textContent='La prueba terminó';$('llS').textContent='Para seguir usando Portfolio RAN, hablá con Mauricio Cadenas. Tus datos quedan guardados en este celular.';$('llN').hidden=true;$('llC').value='';scrollTo(0,0)}
+function cartel(){const a=g();if(!$('pDias'))return;$('pNom').textContent=a.nom||'';const q=a.fin-Date.now(),d=Math.ceil(q/DIA-.01),h=Math.max(1,Math.ceil(q/36e5));$('pDias').textContent='Prueba: te '+(q>DIA?(d===1?'queda 1 día':'quedan '+d+' días'):(h===1?'queda 1 hora':'quedan '+h+' horas'))}
+async function revisa(){const a=g();if(!a.id||!a.fin)return;if(a.fin<Date.now())return cerrar();
+ try{const x=(await lista()).find(x=>x.id===a.id);if(!x)return cerrar();a.fin=finDe(a,x);w(a);if(a.fin<Date.now())return cerrar()}catch(e){/* sin señal: sigue hasta la fecha que ya sabe */}cartel()}
+$('llave').addEventListener('submit',async e=>{e.preventDefault();const m=$('llM'),a=g(),nom=($('llN').hidden?a.nom:$('llN').value.trim())||'',c=$('llC').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!nom){m.textContent='Escribí tu nombre.';return}if(!c){m.textContent='Escribí el código.';return}
+ m.style.color='#053a45';m.textContent='Revisando…';let L;try{L=await lista()}catch(x){m.style.color='#c8102e';m.textContent='Para entrar la primera vez necesitás internet. Probá de nuevo con señal.';return}
+ const id=await idDe(c),x=L.find(x=>x.id===id);m.style.color='#c8102e';if(!x){m.textContent='Ese código no es válido.';return}
+ const inis=a.inis||{};inis[id]=inis[id]||Date.now();const o={id,nom,ini:inis[id],inis};o.fin=finDe(o,x);
+ if(o.fin<Date.now()){m.textContent='Ese código ya venció. Pedile uno nuevo a Mauricio.';return}
+ w(o);location.reload()});
+document.addEventListener('DOMContentLoaded',()=>{cartel();const b=$('pErr');if(b){b.href='https://wa.me/?text='+encodeURIComponent('Portfolio RAN (prueba) - Error o idea: ');b.target='_blank';b.rel='noopener'}revisa()});
+setInterval(revisa,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisa()});
+}</script>
