@@ -17,6 +17,8 @@ rep("const KEY='portfolio-mauri-v2';","const KEY='portfolio-prueba-v1';")
 s=re.sub(r"try\{const o=JSON\.parse\(localStorage\.getItem\('portfolio-mauri-v1'\)\).*?catch\(e\)\{\}\n","",s,count=1)
 rep("const RN={24:'Luju',25:'Mavi',26:'Misa'},rn=r=>RN[r]||'Ruta '+r;","// sus rutas por número, de menor a mayor: Luju (lunes y jueves), Mavi (martes y viernes), Misa (miércoles y sábado)\nconst NR=['Luju','Mavi','Misa'],rn=r=>{const k=Object.keys(S.port||{}).filter(x=>/^\\d+$/.test(x)).sort((a,b)=>a-b),i=k.indexOf(String(r));return i>=0&&i<3?NR[i]:'Ruta '+r};")
 rep("const SEED={};","const SEED={};const NOM=(()=>{try{return JSON.parse(localStorage.getItem('prueba-acceso')).nom||''}catch(e){return ''}})()||'Preventista';")
+# el avance oficial de Mauricio no va en la app del compañero
+s,n=re.subn(r"const TIOF=\{.*?\}\};","const TIOF=null;",s);assert n==1
 # 3) su nombre en lugar del de Mauricio
 rep('Herramienta personal<br>de Mauricio Cadenas<br>','<span id="pNom"></span><br><span id="pDias" style="font-weight:600"></span><br>')
 rep("$('sub').textContent='Mauricio Cadenas · '","$('sub').textContent=NOM+' · '")

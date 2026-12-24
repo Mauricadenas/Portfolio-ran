@@ -528,17 +528,23 @@ const tiOn=code=>tipo(code).canal==='On-premise'||!!tiM(code).car;
 const tiM=code=>ti().m[MK][code]||{};
 const tiN=k=>TI.find(x=>x[0]===k)[1];
 const tiH=k=>Object.keys(ti().m[MK]).filter(c=>tiM(c)[k]&&cliDe(c));
+// avance oficial (la planilla de RAN): S.ti.of={mes:{tarea:{n,f}}}. Vale lo de la planilla hasta el día f, más lo marcado en la app después
+const tiOf=k=>((ti().of||{})[MK]||{})[k];
+const tiD=k=>{const o=tiOf(k);return o?tiH(k).filter(c=>tiM(c)[k]>o.f).length:0};
+const tiV=k=>{const o=tiOf(k);return o?o.n+tiD(k):tiH(k).length};
+const dm=f=>+f.slice(8)+'/'+ +f.slice(5,7);
+const tiOfT=k=>{const o=tiOf(k);if(!o)return'';const d=tiD(k),a=tiH(k).length-d;return`<div class="m">Planilla de RAN al ${dm(o.f)}: ${o.n}${d?` · después marcaste ${d}`:''}</div>${a>o.n?`<div class="m"><b>En la app tenías ${a} hasta ese día: ${a-o.n===1?'hay 1 que RAN no te contó':`hay ${a-o.n} que RAN no te contó`}</b></div>`:''}`};
 const tiAlgo=code=>TI.some(([k])=>tiM(code)[k]);
 const tiSin=()=>Object.keys(ti().m[MK]).filter(c=>tiAlgo(c)&&!tiM(c).app&&cliDe(c));
 let filTi=null,tiEd=false;
 const urlOk=u=>/^https?:\/\/[^\s]+\.[^\s]+/i.test(u||'');
 const tiLink=()=>urlOk(ti().link)?`<a class="file ancho claro" href="${esc(ti().link)}" target="_blank" rel="noopener" style="text-decoration:none;margin-top:10px">Abrir la nube de la empresa</a>`:'';
-function tienda(){const t=ti(),A=TI.map(([k])=>({k,v:tiH(k).length,m:+t.meta[k]||0})),con=A.filter(x=>x.m),ok=con.filter(x=>x.v>=x.m).length,sin=tiSin().length;
+function tienda(){const t=ti(),A=TI.map(([k])=>({k,v:tiV(k),h:tiH(k).length,m:+t.meta[k]||0})),con=A.filter(x=>x.m),ok=con.filter(x=>x.v>=x.m).length,sin=tiSin().length;
  $('tiTit').textContent='Tienda ideal'+(con.length?`: ${ok} de ${con.length} cumplidas`:'');
  if($('tiLst').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
- $('tiLst').innerHTML=tiEd?`<p class="mut">Cuántas te piden este mes.</p>${TI.map(([k,n])=>`<div class="fila"><b>${n}</b><input class="in" type="number" inputmode="numeric" min="0" data-m="${k}" value="${esc(t.meta[k]??'')}" placeholder="0" aria-label="Cuántas: ${n}"></div>`).join('')}
+ $('tiLst').innerHTML=tiEd?`<p class="mut">Cuántas te piden este mes.</p>${TI.map(([k,n])=>`<div class="fila"><b>${n}</b><input class="in" type="number" inputmode="numeric" min="0" data-m="${k}" value="${esc(t.meta[k]??'')}" placeholder="0" aria-label="Cuántas: ${n}"></div>`).join('')}<p class="mut" style="margin-top:16px">Cuántas llevás según la planilla de RAN. Lo que marques en los clientes desde mañana se suma solo.</p>${TI.map(([k,n])=>`<div class="fila"><b>${n}</b><input class="in" type="number" inputmode="numeric" min="0" data-o="${k}" value="${esc(tiOf(k)?.n??'')}" placeholder="–" aria-label="Llevás según RAN: ${n}"></div>`).join('')}
   <label class="fld">Link de la nube de la empresa<input class="in" data-link="1" type="url" inputmode="url" value="${esc(t.link||'')}" placeholder="https://…"></label><button class="btn ancho" data-a="fin" style="margin-top:12px">Listo</button>`:
- A.map(({k,v,m})=>{const si=m&&v>=m;return`<div class="ob"><div class="t"><span>${esc(tiN(k))}</span></div><div class="g ${si||!m?'k':''}">${m?(si?'¡Cumplido!':(m-v===1?'Falta 1':'Faltan '+(m-v))):v+(v===1?' hecha':' hechas')}</div>${m?`<span class="barra"><i style="width:${Math.min(100,v/m*100)}%"></i></span><div class="m">Llevás ${v} de ${m} · ${Math.round(v/m*100)} %${si?'':` · <b>mínima: ${Math.ceil((m-v)/Math.max(1,diasRest()))} por día</b>`}</div>`:''}<div class="row"><button class="btn" data-v="no" data-k="${k}">A quién le falta</button>${v?`<button data-v="si" data-k="${k}">Hechas</button>`:''}</div></div>`}).join('')+
+ A.map(({k,v,h,m})=>{const si=m&&v>=m;return`<div class="ob"><div class="t"><span>${esc(tiN(k))}</span></div><div class="g ${si||!m?'k':''}">${m?(si?'¡Cumplido!':(m-v===1?'Falta 1':'Faltan '+(m-v))):v+(v===1?' hecha':' hechas')}</div>${m?`<span class="barra"><i style="width:${Math.min(100,v/m*100)}%"></i></span><div class="m">Llevás ${v} de ${m} · ${Math.round(v/m*100)} %${si?'':` · <b>mínima: ${Math.ceil((m-v)/Math.max(1,diasRest()))} por día</b>`}</div>`:''}${tiOfT(k)}<div class="row"><button class="btn" data-v="no" data-k="${k}">A quién le falta</button>${h?`<button data-v="si" data-k="${k}">Hechas</button>`:''}</div></div>`}).join('')+
   (sin?`<div class="ob"><div class="g">${sin===1?'1 cliente':sin+' clientes'} sin cargar en la nube de la empresa</div><button data-v="app">Ver cuáles</button></div>`:'')+tiLink()+`<button class="ancho" data-a="ed" style="margin-top:10px">${con.length?'Cambiar cantidades':'Poner cuántas te piden'}</button>`}
 // ---- repago de equipos de frío: planilla del supervisor (objetivo por puertas, lo que compró hasta una fecha) + lo vendido en la app después
 // S.rep={fecha,carga,c:{id:{n,ruta,tipo,pc,pa,oc,oa,cc,ca,fc,fa,bc,ba}}}
@@ -718,7 +724,7 @@ function cierreTxt(){const d=dia(),{cat,mar,tot,n}=tVol(),nu=nuevos(),L=lista(),
  for(const c of [...MAIN,'Sidra']){if(!cat[c]&&!MAIN.includes(c))continue;const ms=Object.entries(mar).filter(([k,v])=>v.cat===c&&!v.hijo).sort((a,b)=>b[1].q-a[1].q);lines.push(`- ${c}: ${di(cat[c]?.q||0,cm[c],'bultos')}${hlHoy(c)?` = ${fh(hlHoy(c))} hl`:''}${ms.length?': '+ms.map(([k,v])=>k+' '+f2(v.q)).join(', '):''}`)}
  {const G=Object.keys(FAM).filter(f=>!d.focos.includes(f)).map(f=>[f,focoV(f)]).filter(([,x])=>x.cli);if(G.length){lines.push('','GRUPOS');for(const[f,x]of G)lines.push(`- ${f}: ${f2(x.bul)} ${x.bul===1?'bulto':'bultos'} en ${x.cli} ${x.cli===1?'cliente':'clientes'}`)}}
  if(d.focos.length){lines.push('','FOCOS');for(const k of d.focos){const f=fm[k]||{u:'cli'};lines.push(`- ${k}: ${di(focoV(k)[f.u],f.n,f.u==='bul'?'bultos':'clientes')}`)}}
- {const T=TI.map(([k])=>[k,tiH(k).filter(c=>tiM(c)[k]===DK).length]).filter(x=>x[1]);if(T.length){lines.push('','TIENDA IDEAL');for(const[k,n]of T){const m=+ti().meta[k]||0;lines.push(`- ${tiN(k)}: ${n} hoy, ${tiH(k).length}${m?' de '+m:''} en el mes`)}}}
+ {const T=TI.map(([k])=>[k,tiH(k).filter(c=>tiM(c)[k]===DK).length]).filter(x=>x[1]);if(T.length){lines.push('','TIENDA IDEAL');for(const[k,n]of T){const m=+ti().meta[k]||0;lines.push(`- ${tiN(k)}: ${n} hoy, ${tiV(k)}${m?' de '+m:''} en el mes`)}}}
  {const E=Object.keys(d.ej||{}).filter(cliDe);if(E.length){lines.push('','EJECUCIONES');for(const c of E){const e=d.ej[c],h=EJ.filter(([k])=>e[k]).map(([,x])=>x.toLowerCase());lines.push(`- ${cliDe(c).c.name}: ${h.length?h.join(', '):'pendiente'}`)}}}
  lines.push('','COMPRADORES DEL MES');
  for(const c of MAIN){const con=L.filter(({r,c:x})=>comprador(r,x,c)).length;const hy=L.filter(({r,c:x})=>comprador(r,x,c)&&!comprador(r,x,c,false)).length;lines.push(`- ${c}: ${con}/${N}${hy?' (+'+hy+' hoy)':''}`)}
@@ -781,7 +787,7 @@ $('sCats').addEventListener('change',e=>{const i=e.target;if(!i.matches('.qx inp
 $('sEj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=dia(),J=d.ej||(d.ej={}),k=b.dataset.k;if(k==='lista'){if(J[abierto])delete J[abierto];else J[abierto]={}}else{const x=J[abierto]||(J[abierto]={});x[k]=x[k]?0:1}save();sheet()});
 $('sTi').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const M=ti().m[MK],x=M[abierto]||(M[abierto]={}),k=b.dataset.k;if(x[k])delete x[k];else x[k]=k==='app'?1:DK;
  if(k!=='app')delete x.app;if(!TI.some(([k])=>x[k]))delete M[abierto];save();sheet()});
-$('tiLst').addEventListener('input',e=>{const t=ti(),i=e.target,D=i.dataset;if(D.m){if(+i.value>0)t.meta[D.m]=+i.value;else delete t.meta[D.m]}else if(D.foco)(t.foco=t.foco||{})[MK]=i.value.trim();else if(D.link)t.link=i.value.trim();save()});
+$('tiLst').addEventListener('input',e=>{const t=ti(),i=e.target,D=i.dataset;if(D.m){if(+i.value>0)t.meta[D.m]=+i.value;else delete t.meta[D.m]}else if(D.o){const O=(t.of=t.of||{})[MK]||(t.of[MK]={});if(i.value!==''&&+i.value>=0)O[D.o]={n:Math.round(+i.value),f:DK};else delete O[D.o]}else if(D.foco)(t.foco=t.foco||{})[MK]=i.value.trim();else if(D.link)t.link=i.value.trim();save()});
 $('tiLst').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;if(D.a){tiEd=D.a==='ed';tienda();return}
  filTi={k:D.k,v:D.v};filC=null;filO=null;filT={canal:null,iva:null};$('q').value='';S.ruta='todas';save();$('tC').click();$('cCnt').scrollIntoView({block:'center'})});
 $('tiNo').addEventListener('click',()=>{filTi=null;clientes()});
@@ -848,6 +854,9 @@ if(!S.m12){for(const k of Object.keys(S.hoy).filter(k=>k<'2026-12-16')){const d=
 if(!S.m6){for(const d of Object.values(S.hoy))for(const[code,X]of Object.entries(d.x||{})){const V=(d.v||{})[code]||{},six=n=>/^Levité/.test(n)?'12c':FS(n)?'12':'',tot=Y=>+Object.entries(Y).reduce((a,[k,t])=>{const z=lee(t)||{b:0,s:0};return a+z.b+(kU(k)?z.s/kU(k):0)},0).toFixed(5),pas=(n,o)=>{const k=six(n),k6=k.replace('12','6'),Y={...X[n]},a=lee(Y[k6])||{b:0,s:0};delete Y[k];Y[k6]=txt(norm({b:o.b+a.b,s:o.s+a.s},6));X[n]=Y;V[n]=tot(Y)},suma={};
   const N=Object.keys(X).filter(n=>six(n)&&X[n][six(n)]);for(const n of N.filter(padre)){const o=lee(X[n][six(n)])||{b:0,s:0},q=suma[padre(n)]||(suma[padre(n)]={b:0,s:0});q.b+=o.b;q.s+=o.s;pas(n,o)}
   for(const n of N.filter(n=>!padre(n)))pas(n,suma[n]||lee(X[n][six(n)])||{b:0,s:0})}S.m6=1;save()}
+// avance oficial de tienda ideal: se carga una sola vez y no pisa uno más nuevo
+const TIOF={mes:'2026-12',f:'2026-12-23',n:{cer:4,ado:3,mul:2,mum:0,com:5}};
+if(TIOF&&S.tiOf!==TIOF.f){const t=ti(),O=(t.of=t.of||{})[TIOF.mes]||(t.of[TIOF.mes]={});for(const k in TIOF.n)if(!O[k]||O[k].f<TIOF.f)O[k]={n:TIOF.n[k],f:TIOF.f};S.tiOf=TIOF.f;save()}
 render();compartidos();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>{$('off').textContent='Lista para usar sin internet'}).catch(()=>{});
 }</script></body></html>
